@@ -26,9 +26,12 @@ class AppColors {
 }
 
 class AppTheme {
+  static const List<String> _teluguFallback = ['NotoSansTelugu'];
+
   static ThemeData get lightTheme {
     final base = ThemeData(
       useMaterial3: true,
+      fontFamilyFallback: _teluguFallback,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         brightness: Brightness.light,
@@ -47,6 +50,7 @@ class AppTheme {
           color: AppColors.textDark,
           fontSize: 22,
           fontWeight: FontWeight.w800,
+          fontFamilyFallback: _teluguFallback,
         ),
       ),
       cardTheme: CardThemeData(
@@ -62,30 +66,35 @@ class AppTheme {
           fontWeight: FontWeight.w900,
           color: AppColors.textDark,
           height: 1.25,
+          fontFamilyFallback: _teluguFallback,
         ),
         headlineMedium: const TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w800,
           color: AppColors.textDark,
           height: 1.3,
+          fontFamilyFallback: _teluguFallback,
         ),
         titleLarge: const TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.w800,
           color: AppColors.textDark,
           height: 1.35,
+          fontFamilyFallback: _teluguFallback,
         ),
         bodyLarge: const TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.w600,
           color: AppColors.textDark,
           height: 1.5,
+          fontFamilyFallback: _teluguFallback,
         ),
         bodyMedium: const TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w500,
           color: AppColors.textMuted,
           height: 1.4,
+          fontFamilyFallback: _teluguFallback,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

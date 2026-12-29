@@ -7,10 +7,13 @@ import '../theme/app_theme.dart';
 import '../widgets/big_button.dart';
 import '../widgets/infographic_card.dart';
 import '../widgets/listen_button.dart';
+import '../widgets/mute_button.dart';
+import '../widgets/voice_controls.dart';
 import 'try_yourself_screen.dart';
 
-/// Screen 4: Lesson Screen — infographic card, 2-3 line simple Telugu explanation,
-/// Listen button (te-IN TTS), Try Yourself button, and Previous/Next navigation.
+/// Screen 4: Lesson Screen — tap-to-hear infographic card, simple Telugu
+/// explanation, bilingual TE/EN voice & speed controls, Listen button,
+/// Try Yourself button, and Previous/Next navigation.
 class LessonScreen extends StatefulWidget {
   final ProgressService progressService;
   final List<Topic> topics;
@@ -92,12 +95,13 @@ class _LessonScreenState extends State<LessonScreen> {
               'Lesson ${_currentIndex + 1}/${widget.topics.length}',
             ),
             actions: [
+              MuteButton(progressService: widget.progressService),
               Padding(
-                padding: const EdgeInsets.only(right: 14),
+                padding: const EdgeInsets.only(right: 12),
                 child: Icon(
                   completed ? Icons.star_rounded : Icons.star_outline_rounded,
                   color: completed ? AppColors.starGoldDark : Colors.grey.shade400,
-                  size: 32,
+                  size: 30,
                 ),
               ),
             ],
@@ -127,11 +131,11 @@ class _LessonScreenState extends State<LessonScreen> {
                       color: topic.visualData.accentColor,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
 
-                  // Big colourful infographic card
+                  // Big colourful tap-to-hear infographic card
                   InfographicCard(visualData: topic.visualData),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
 
                   // Simple Telugu explanation box (2-3 lines)
                   Container(
@@ -197,11 +201,16 @@ class _LessonScreenState extends State<LessonScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
 
-                  // Telugu TTS Listen button
+                  // Bilingual TE/EN + Slow/Normal voice controls
+                  VoiceControls(progressService: widget.progressService),
+                  const SizedBox(height: 12),
+
+                  // TTS Listen button
                   ListenButton(
                     textToSpeak: '${topic.titleTe}. ${topic.explanationTe}',
+                    englishText: '${topic.titleEn}. ${topic.explanationEn}',
                     color: topic.visualData.accentColor,
                   ),
                   const SizedBox(height: 12),

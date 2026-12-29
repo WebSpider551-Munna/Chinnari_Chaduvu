@@ -4,6 +4,8 @@ import '../models/topic.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/big_button.dart';
+import '../widgets/mute_button.dart';
+import '../widgets/parent_gate_dialog.dart';
 import '../widgets/star_badge.dart';
 import 'ask_ai_screen.dart';
 import 'parent_screen.dart';
@@ -28,6 +30,16 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _openParentScreen(BuildContext context) async {
+    final allowed = await ParentGateDialog.show(context);
+    if (!allowed || !context.mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ParentScreen(progressService: progressService),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -39,44 +51,44 @@ class HomeScreen extends StatelessWidget {
         return Scaffold(
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
-                        children: [
-                          Text('🌈', style: TextStyle(fontSize: 30)),
-                          SizedBox(width: 8),
-                          Text(
-                            'చిన్నారి చదువు',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.textDark,
+                      const Expanded(
+                        child: Row(
+                          children: [
+                            Text('🌈', style: TextStyle(fontSize: 26)),
+                            SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'చిన్నారి చదువు',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppColors.textDark,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      MuteButton(progressService: progressService),
                       StarBadge(
                         stars: stars,
-                        label: 'My Stars',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                ParentScreen(progressService: progressService),
-                          ),
-                        ),
+                        label: 'Stars',
+                        onTap: () => _openParentScreen(context),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 18),
 
-                  // Hero welcome banner
+                  // Hero welcome banner with custom mascot icon
                   Container(
-                    padding: const EdgeInsets.all(22),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [Color(0xFFFFB74D), Color(0xFFFF8A65)],
@@ -94,8 +106,29 @@ class HomeScreen extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                        const Text('👧🧒✨', style: TextStyle(fontSize: 48)),
-                        const SizedBox(height: 8),
+                        Container(
+                          width: 92,
+                          height: 92,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: Colors.white, width: 3),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.12),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(21),
+                            child: Image.asset(
+                              'assets/images/app_logo.png',
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
                         const Text(
                           'Chinnari Chaduvu',
                           textAlign: TextAlign.center,
@@ -141,7 +174,7 @@ class HomeScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 24),
 
                   const Text(
                     'మీ తరగతి ఎంచుకోండి (Choose Class)',
@@ -174,7 +207,7 @@ class HomeScreen extends StatelessWidget {
                     fontSize: 28,
                     onPressed: () => _selectClass(context, ClassLevels.class1),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
 
                   // Ask AI & Parent row
                   BigButton(
@@ -193,18 +226,13 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   BigButton(
-                    emoji: '📊',
+                    emoji: '🔒',
                     label: 'Parent Screen',
-                    subLabel: 'Stars, Completed Topics & Progress',
+                    subLabel: 'Stars, Progress & Voice Settings',
                     color: AppColors.parent,
                     minHeight: 66,
                     fontSize: 19,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            ParentScreen(progressService: progressService),
-                      ),
-                    ),
+                    onPressed: () => _openParentScreen(context),
                   ),
                 ],
               ),

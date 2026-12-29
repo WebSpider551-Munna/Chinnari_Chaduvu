@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 import 'services/progress_service.dart';
 import 'theme/app_theme.dart';
 
@@ -21,7 +21,14 @@ Future<void> main() async {
 class ChinnariChaduvuApp extends StatelessWidget {
   final ProgressService progressService;
 
-  const ChinnariChaduvuApp({super.key, required this.progressService});
+  /// When true, skips the animated splash screen (used by widget tests).
+  final Widget? homeOverride;
+
+  const ChinnariChaduvuApp({
+    super.key,
+    required this.progressService,
+    this.homeOverride,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +36,7 @@ class ChinnariChaduvuApp extends StatelessWidget {
       title: 'Chinnari Chaduvu',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: HomeScreen(progressService: progressService),
+      home: homeOverride ?? SplashScreen(progressService: progressService),
     );
   }
 }

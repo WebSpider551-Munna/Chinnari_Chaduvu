@@ -2,16 +2,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/ask_ai_service.dart';
 import '../services/progress_service.dart';
+import '../services/sound_service.dart';
 import '../services/stt_service.dart';
 import '../services/tts_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/big_button.dart';
 import '../widgets/infographic_card.dart';
 import '../widgets/listen_button.dart';
+import '../widgets/mute_button.dart';
+import '../widgets/voice_controls.dart';
 import 'lesson_screen.dart';
 
 /// Screen 6: Ask AI — big mic button (speech_to_text) + text input box,
-/// simple Telugu answer (max 3 lines) with matching visual card.
+/// simple Telugu answer (max 3 lines) with tap-to-hear visual card.
 class AskAiScreen extends StatefulWidget {
   final ProgressService progressService;
 
@@ -52,6 +55,7 @@ class _AskAiScreenState extends State<AskAiScreen> {
     await _sttService.stopListening();
     if (!mounted) return;
     FocusScope.of(context).unfocus();
+    SoundService.instance.playTap();
 
     final result = _aiService.answerQuestion(text);
     setState(() {
@@ -62,6 +66,7 @@ class _AskAiScreenState extends State<AskAiScreen> {
   }
 
   Future<void> _toggleMic() async {
+    SoundService.instance.playTap();
     if (_isListening) {
       await _sttService.stopListening();
       setState(() => _isListening = false);
@@ -116,6 +121,10 @@ class _AskAiScreenState extends State<AskAiScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Ask AI 🤖'),
+        actions: [
+          MuteButton(progressService: widget.progressService),
+          const SizedBox(width: 6),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -176,8 +185,7 @@ class _AskAiScreenState extends State<AskAiScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                _micFeedback ??
-                    'మైక్ నొక్కి అడుగు లేదా కింద టైప్ చేయి!',
+                _micFeedback ?? 'మైక్ నొక్కి అడుగు లేదా కింద టైప్ చేయి!',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 15,
@@ -283,9 +291,14 @@ class _AskAiScreenState extends State<AskAiScreen> {
                         height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
+                    VoiceControls(progressService: widget.progressService),
+                    const SizedBox(height: 12),
                     ListenButton(
                       textToSpeak: '${answer.titleTe}. ${answer.answerTe}',
+                      englishText: answer.matchedTopic != null
+                          ? '${answer.matchedTopic!.titleEn}. ${answer.matchedTopic!.explanationEn}'
+                          : null,
                       color: AppColors.askAi,
                     ),
                   ],
@@ -293,7 +306,7 @@ class _AskAiScreenState extends State<AskAiScreen> {
               ),
               const SizedBox(height: 14),
 
-              // Matching visual card
+              // Matching tap-to-hear visual card
               InfographicCard(visualData: answer.visualData, compact: true),
 
               if (answer.matchedTopic != null) ...[

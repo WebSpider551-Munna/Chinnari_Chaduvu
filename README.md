@@ -17,6 +17,15 @@ Download the latest installable APK from the **[GitHub Releases](https://github.
 
 *Windows (`.exe`), macOS, and Linux installers can be added to the same Releases workflow later when desktop targets are enabled.*
 
+## What's New in v1.1
+
+- **Custom App Icon & Animated Splash Screen** on warm cream background
+- **Tap-to-Hear Visual Cards** — tap any individual tile, shape, colour, comparison, or equation to hear it spoken aloud
+- **Bilingual Voice Toggle & Speed Control** — switch between **TE (తెలుగు)** / **EN** and **Slow / Normal** narration speed
+- **Offline Sound Effects & Animations** — tap pops, star reward chimes, gentle retry boop, mute toggle, wrong-answer shake, and flying star animation into **My Stars**
+- **Parent Gate** — quick math lock protecting **Parent Screen** and **Reset Progress**
+- **Bundled Noto Sans Telugu Font** for crisp, consistent Telugu rendering across all Android brands
+
 ## Screens Included
 
 1. **Home Screen** — Choose **UKG** or **Class 1**, view **My Stars**, open **Ask AI** or **Parent Screen**

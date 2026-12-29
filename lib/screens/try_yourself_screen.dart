@@ -1,16 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/topic.dart';
 import '../services/progress_service.dart';
+import '../services/sound_service.dart';
 import '../services/tts_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/big_button.dart';
 import '../widgets/confetti_overlay.dart';
+import '../widgets/mute_button.dart';
 import '../widgets/shape_painter.dart';
 import '../widgets/star_badge.dart';
 
-/// Screen 5: Try Yourself — 1 picture question, confetti + star on correct,
-/// encouraging "Malli try chey" feedback on wrong answer.
+/// Screen 5: Try Yourself — 1 picture question, confetti + flying star + chime
+/// on correct answer, gentle shake + retry boop + "Malli try chey" on wrong.
 class TryYourselfScreen extends StatefulWidget {
   final ProgressService progressService;
   final List<Topic> topics;
@@ -29,16 +33,35 @@ class TryYourselfScreen extends StatefulWidget {
   State<TryYourselfScreen> createState() => _TryYourselfScreenState();
 }
 
-class _TryYourselfScreenState extends State<TryYourselfScreen> {
+class _TryYourselfScreenState extends State<TryYourselfScreen>
+    with TickerProviderStateMixin {
   String? _selectedOptionId;
   bool _isCorrect = false;
   bool _earnedNewStar = false;
   bool _showRetryBanner = false;
 
+  late final AnimationController _shakeController;
+  late final AnimationController _starFlyController;
+
   Topic get _topic => widget.topics[widget.currentIndex];
 
   @override
+  void initState() {
+    super.initState();
+    _shakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+    _starFlyController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+  }
+
+  @override
   void dispose() {
+    _shakeController.dispose();
+    _starFlyController.dispose();
     TtsService.instance.stop();
     super.dispose();
   }
@@ -58,13 +81,17 @@ class _TryYourselfScreenState extends State<TryYourselfScreen> {
           await widget.progressService.markTopicCompleted(_topic.id);
       if (mounted) {
         setState(() => _earnedNewStar = newStar);
+        _starFlyController.forward(from: 0);
       }
+      SoundService.instance.playSuccess();
       await TtsService.instance.speak(
         newStar
             ? 'శభాష్! చాలా బాగుంది! నీకు ఒక స్టార్ వచ్చింది!'
             : 'శభాష్! మళ్ళీ సరైన సమాధానం చెప్పావు!',
       );
     } else {
+      _shakeController.forward(from: 0);
+      SoundService.instance.playRetry();
       await TtsService.instance.speak('మళ్ళీ ట్రై చెయ్! నువ్వు చేయగలవు!');
     }
   }
@@ -75,7 +102,6 @@ class _TryYourselfScreenState extends State<TryYourselfScreen> {
       widget.onSelectTopicIndex?.call(nextIndex);
       Navigator.of(context).pop();
     } else {
-      // Pop back to Topic List
       Navigator.of(context)
         ..pop()
         ..pop();
@@ -94,9 +120,23 @@ class _TryYourselfScreenState extends State<TryYourselfScreen> {
           appBar: AppBar(
             title: const Text('Try Yourself ⭐'),
             actions: [
+              MuteButton(progressService: widget.progressService),
               Padding(
                 padding: const EdgeInsets.only(right: 12),
-                child: StarBadge(stars: widget.progressService.totalStars),
+                child: AnimatedBuilder(
+                  animation: _starFlyController,
+                  builder: (context, child) {
+                    final bounce = _starFlyController.value > 0.72
+                        ? 1.0 +
+                            0.22 *
+                                math.sin((_starFlyController.value - 0.72) /
+                                    0.28 *
+                                    math.pi)
+                        : 1.0;
+                    return Transform.scale(scale: bounce, child: child);
+                  },
+                  child: StarBadge(stars: widget.progressService.totalStars),
+                ),
               ),
             ],
           ),
@@ -166,9 +206,11 @@ class _TryYourselfScreenState extends State<TryYourselfScreen> {
                             ),
                             const SizedBox(height: 10),
                             TextButton.icon(
-                              onPressed: () => TtsService.instance.speak(
-                                topic.practiceQuestion,
-                              ),
+                              onPressed: () {
+                                SoundService.instance.playTap();
+                                TtsService.instance
+                                    .speak(topic.practiceQuestion);
+                              },
                               icon: const Icon(Icons.volume_up_rounded),
                               label: const Text(
                                 'ప్రశ్న వినండి',
@@ -180,7 +222,7 @@ class _TryYourselfScreenState extends State<TryYourselfScreen> {
                       ),
                       const SizedBox(height: 22),
 
-                      // Big picture MCQ options
+                      // Big picture MCQ options with shake animation on wrong pick
                       ...topic.options.map((option) {
                         final isSelected = _selectedOptionId == option.id;
                         final isRightAnswer =
@@ -198,7 +240,7 @@ class _TryYourselfScreenState extends State<TryYourselfScreen> {
                           borderColor = AppColors.retry;
                         }
 
-                        return Padding(
+                        final card = Padding(
                           padding: const EdgeInsets.only(bottom: 14),
                           child: Material(
                             color: bg,
@@ -267,36 +309,69 @@ class _TryYourselfScreenState extends State<TryYourselfScreen> {
                             ),
                           ),
                         );
+
+                        if (!isWrongSelected) return card;
+
+                        return AnimatedBuilder(
+                          animation: _shakeController,
+                          builder: (context, child) {
+                            final dx = math.sin(
+                                  _shakeController.value * math.pi * 6,
+                                ) *
+                                (1.0 - _shakeController.value) *
+                                12.0;
+                            return Transform.translate(
+                              offset: Offset(dx, 0),
+                              child: child,
+                            );
+                          },
+                          child: card,
+                        );
                       }),
 
                       const SizedBox(height: 10),
 
                       // Wrong feedback banner: "Malli try chey"
                       if (_showRetryBanner && !_isCorrect)
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFEDE6),
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(color: AppColors.retry, width: 2.5),
-                          ),
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text('😊', style: TextStyle(fontSize: 32)),
-                              SizedBox(width: 12),
-                              Flexible(
-                                child: Text(
-                                  'Malli try chey!\nమళ్ళీ ప్రయత్నించు — నువ్వు చేయగలవు!',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: AppColors.textDark,
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w800,
+                        AnimatedBuilder(
+                          animation: _shakeController,
+                          builder: (context, child) {
+                            final dx = math.sin(
+                                  _shakeController.value * math.pi * 4,
+                                ) *
+                                (1.0 - _shakeController.value) *
+                                8.0;
+                            return Transform.translate(
+                              offset: Offset(dx, 0),
+                              child: child,
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFEDE6),
+                              borderRadius: BorderRadius.circular(22),
+                              border:
+                                  Border.all(color: AppColors.retry, width: 2.5),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text('😊', style: TextStyle(fontSize: 32)),
+                                SizedBox(width: 12),
+                                Flexible(
+                                  child: Text(
+                                    'Malli try chey!\nమళ్ళీ ప్రయత్నించు — నువ్వు చేయగలవు!',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: AppColors.textDark,
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
 
@@ -314,7 +389,8 @@ class _TryYourselfScreenState extends State<TryYourselfScreen> {
                           ),
                           child: Column(
                             children: [
-                              const Text('🎉⭐🎉', style: TextStyle(fontSize: 42)),
+                              const Text('🎉⭐🎉',
+                                  style: TextStyle(fontSize: 42)),
                               const SizedBox(height: 6),
                               const Text(
                                 'Shabash! చాలా బాగుంది!',
@@ -359,6 +435,38 @@ class _TryYourselfScreenState extends State<TryYourselfScreen> {
               Positioned.fill(
                 child: ConfettiOverlay(play: _isCorrect),
               ),
+
+              // Flying star animation arcing into top-right StarBadge
+              if (_isCorrect)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedBuilder(
+                      animation: _starFlyController,
+                      builder: (context, _) {
+                        final t = Curves.easeInOutCubic
+                            .transform(_starFlyController.value);
+                        if (t <= 0 || t >= 1) return const SizedBox.shrink();
+                        final alignX = 0.0 + (0.85 * t);
+                        final alignY = 0.35 - (1.28 * t) - 0.25 * math.sin(t * math.pi);
+                        final scale = 1.6 - (0.9 * t);
+                        final opacity = t > 0.85 ? (1.0 - t) / 0.15 : 1.0;
+                        return Align(
+                          alignment: Alignment(alignX, alignY),
+                          child: Opacity(
+                            opacity: opacity.clamp(0.0, 1.0),
+                            child: Transform.scale(
+                              scale: scale,
+                              child: const Text(
+                                '⭐',
+                                style: TextStyle(fontSize: 48),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
             ],
           ),
         );

@@ -4,14 +4,24 @@ import '../data/topics.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/big_button.dart';
+import '../widgets/parent_gate_dialog.dart';
+import '../widgets/voice_controls.dart';
 
-/// Screen 7: Parent Screen — completed topics, stars, subject progress bars, and reset.
+/// Screen 7: Parent Screen — completed topics, stars, subject progress bars,
+/// sound/voice settings, and parent-gated reset.
 class ParentScreen extends StatelessWidget {
   final ProgressService progressService;
 
   const ParentScreen({super.key, required this.progressService});
 
   Future<void> _confirmReset(BuildContext context) async {
+    final gatePassed = await ParentGateDialog.show(
+      context,
+      title: 'Confirm Reset 🔒',
+      subtitle: 'Solve this sum to allow resetting all stars & progress:',
+    );
+    if (!gatePassed || !context.mounted) return;
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -95,6 +105,50 @@ class ParentScreen extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 18),
+
+                // Audio & Voice Settings
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Colors.blueGrey.shade100, width: 2),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Sound & Voice Settings',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Sounds & Voice Narration',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Toggle tap chimes, rewards, and read-aloud voice',
+                        ),
+                        value: progressService.soundEnabled,
+                        activeThumbColor: AppColors.success,
+                        onChanged: (val) =>
+                            progressService.setSoundEnabled(val),
+                      ),
+                      const SizedBox(height: 8),
+                      VoiceControls(progressService: progressService),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 18),
 
@@ -271,8 +325,9 @@ class ParentScreen extends StatelessWidget {
                   color: AppColors.retry,
                   minHeight: 56,
                   fontSize: 18,
-                  onPressed:
-                      completedCount > 0 || stars > 0 ? () => _confirmReset(context) : null,
+                  onPressed: completedCount > 0 || stars > 0
+                      ? () => _confirmReset(context)
+                      : null,
                 ),
               ],
             ),

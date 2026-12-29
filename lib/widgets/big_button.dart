@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/sound_service.dart';
+
 /// Very big, chunky, rounded tactile button designed for small fingers.
 class BigButton extends StatefulWidget {
   final String label;
@@ -104,6 +106,7 @@ class _BigButtonState extends State<BigButton> {
           ? null
           : (_) {
               setState(() => _pressed = false);
+              SoundService.instance.playTap();
               widget.onPressed?.call();
             },
       onTapCancel: disabled ? null : () => setState(() => _pressed = false),

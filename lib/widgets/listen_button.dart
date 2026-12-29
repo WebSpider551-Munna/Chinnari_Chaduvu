@@ -4,15 +4,17 @@ import '../services/tts_service.dart';
 import '../theme/app_theme.dart';
 import 'big_button.dart';
 
-/// Animated Telugu TTS Listen / Stop button synced with TtsService.
+/// Animated TTS Listen / Stop button synced with TtsService (Telugu or English).
 class ListenButton extends StatelessWidget {
   final String textToSpeak;
+  final String? englishText;
   final String idleLabel;
   final Color color;
 
   const ListenButton({
     super.key,
     required this.textToSpeak,
+    this.englishText,
     this.idleLabel = 'వినండి (Listen)',
     this.color = AppColors.primary,
   });
@@ -24,21 +26,33 @@ class ListenButton extends StatelessWidget {
       listenable: tts,
       builder: (context, _) {
         final speaking = tts.isSpeaking;
+        final muted = tts.isMuted;
+        final isTelugu = tts.isTeluguSelected;
+        final resolvedText = (!isTelugu && englishText != null && englishText!.isNotEmpty)
+            ? englishText!
+            : textToSpeak;
+        final resolvedIdleLabel =
+            muted ? 'Sound Off (Muted)' : (isTelugu ? idleLabel : 'Listen (English)');
+
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             BigButton(
-              emoji: speaking ? '⏹️' : '🔊',
-              label: speaking ? 'ఆపండి (Stop)' : idleLabel,
-              color: speaking ? AppColors.retry : color,
+              emoji: muted ? '🔇' : (speaking ? '⏹️' : '🔊'),
+              label: speaking ? 'ఆపండి (Stop)' : resolvedIdleLabel,
+              color: muted
+                  ? Colors.grey.shade400
+                  : (speaking ? AppColors.retry : color),
               minHeight: 62,
-              onPressed: () {
-                if (speaking) {
-                  tts.stop();
-                } else {
-                  tts.speak(textToSpeak);
-                }
-              },
+              onPressed: muted
+                  ? null
+                  : () {
+                      if (speaking) {
+                        tts.stop();
+                      } else {
+                        tts.speak(resolvedText);
+                      }
+                    },
             ),
             if (tts.statusMessage != null) ...[
               const SizedBox(height: 6),

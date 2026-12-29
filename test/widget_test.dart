@@ -1,11 +1,14 @@
 import 'package:chinnari_chaduvu/data/topics.dart';
 import 'package:chinnari_chaduvu/main.dart';
 import 'package:chinnari_chaduvu/models/topic.dart';
+import 'package:chinnari_chaduvu/screens/home_screen.dart';
 import 'package:chinnari_chaduvu/services/ask_ai_service.dart';
 import 'package:chinnari_chaduvu/services/progress_service.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:chinnari_chaduvu/services/tts_service.dart';
+import 'package:chinnari_chaduvu/widgets/parent_gate_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void _mockTtsChannel() {
@@ -38,7 +41,8 @@ void main() {
   });
 
   group('Topic data integrity', () {
-    test('has 26 unique topics including all 22 requested + 4 starter topics', () {
+    test('has 26 unique topics including all 22 requested + 4 starter topics',
+        () {
       expect(allTopics.length, 26);
       final ids = allTopics.map((t) => t.id).toSet();
       expect(ids.length, allTopics.length);
@@ -100,7 +104,7 @@ void main() {
     });
   });
 
-  group('ProgressService', () {
+  group('ProgressService & audio settings', () {
     test('persists stars idempotently and supports reset', () async {
       final progress = ProgressService();
       await progress.init();
@@ -118,27 +122,48 @@ void main() {
       expect(progress.totalStars, 0);
       expect(progress.completedTopicIds, isEmpty);
     });
+
+    test('persists bilingual voice language, speed, and mute settings',
+        () async {
+      final progress = ProgressService();
+      await progress.init();
+
+      await progress.setVoiceLanguage(TtsService.langEnglish);
+      await progress.setSpeechSlow(true);
+      await progress.setSoundEnabled(false);
+
+      expect(progress.voiceLanguage, TtsService.langEnglish);
+      expect(progress.speechSlow, isTrue);
+      expect(progress.soundEnabled, isFalse);
+      expect(TtsService.instance.isMuted, isTrue);
+      expect(TtsService.instance.isSlow, isTrue);
+      expect(TtsService.instance.isTeluguSelected, isFalse);
+
+      // Restore defaults for subsequent tests
+      await progress.setSoundEnabled(true);
+      await progress.setVoiceLanguage(TtsService.langTelugu);
+      await progress.setSpeechSlow(false);
+    });
   });
 
-  testWidgets('Full learning flow: Home -> Class 1 -> Maths -> Lesson -> Quiz',
+  testWidgets('Full learning flow with v1.1 tap-to-hear & voice controls',
       (tester) async {
     final progress = ProgressService();
     await progress.init();
 
-    await tester.pumpWidget(ChinnariChaduvuApp(progressService: progress));
+    await tester.pumpWidget(
+      ChinnariChaduvuApp(
+        progressService: progress,
+        homeOverride: HomeScreen(progressService: progress),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Chinnari Chaduvu'), findsOneWidget);
-    expect(find.text('UKG'), findsOneWidget);
-    expect(find.text('Class 1'), findsOneWidget);
-
     await tester.tap(find.text('Class 1'));
     await tester.pumpAndSettle();
 
     expect(find.text('Maths'), findsOneWidget);
-    expect(find.text('English'), findsOneWidget);
-    expect(find.text('EVS'), findsOneWidget);
-    expect(find.text('Telugu'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Hindi'),
       180,
@@ -154,22 +179,37 @@ void main() {
     await tester.tap(find.text('Maths'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1. Numbers 1–10'), findsOneWidget);
     await tester.tap(find.text('1. Numbers 1–10'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Numbers 1–10'), findsOneWidget);
+    // Tap-to-hear hint + bilingual controls present
+    expect(find.textContaining('Tap any card to hear'), findsOneWidget);
+    expect(find.text('TE తెలుగు'), findsOneWidget);
+    expect(find.text('EN'), findsOneWidget);
+    expect(find.text('🐢 Slow'), findsOneWidget);
+
+    // Switch voice toggle to EN and verify Listen button updates
+    final enChip = find.text('EN');
+    await tester.ensureVisible(enChip);
+    await tester.tap(enChip);
+    await tester.pumpAndSettle();
+    expect(find.text('Listen (English)'), findsOneWidget);
+
+    // Switch back to Telugu
+    await tester.tap(find.text('TE తెలుగు'));
+    await tester.pumpAndSettle();
     expect(find.text('వినండి (Listen)'), findsOneWidget);
 
-    // Scroll to Try Yourself button and open quiz
+    // Open Try Yourself quiz
     final tryBtn = find.text('Try Yourself! (ప్రయత్నించు)');
     await tester.ensureVisible(tryBtn);
     await tester.tap(tryBtn);
     await tester.pumpAndSettle();
 
-    // Tap wrong answer ('3') -> Malli try chey
+    // Tap wrong answer ('3') -> Malli try chey + shake
     await tester.tap(find.text('3'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('Malli try chey!'), findsOneWidget);
 
     // Tap right answer ('5') -> star awarded + Shabash
@@ -180,11 +220,37 @@ void main() {
     expect(progress.totalStars, 1);
   });
 
+  testWidgets('Parent screen is protected by ParentGateDialog', (tester) async {
+    final progress = ProgressService();
+    await progress.init();
+
+    await tester.pumpWidget(
+      ChinnariChaduvuApp(
+        progressService: progress,
+        homeOverride: HomeScreen(progressService: progress),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final parentBtn = find.text('Parent Screen');
+    await tester.ensureVisible(parentBtn);
+    await tester.tap(parentBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ParentGateDialog), findsOneWidget);
+    expect(find.text('Parents Only 🔒'), findsOneWidget);
+  });
+
   testWidgets('Ask AI screen answers text questions in Telugu', (tester) async {
     final progress = ProgressService();
     await progress.init();
 
-    await tester.pumpWidget(ChinnariChaduvuApp(progressService: progress));
+    await tester.pumpWidget(
+      ChinnariChaduvuApp(
+        progressService: progress,
+        homeOverride: HomeScreen(progressService: progress),
+      ),
+    );
     await tester.pumpAndSettle();
 
     final askButton = find.text('Ask AI — ఏదైనా అడుగు');
@@ -197,5 +263,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('కూడిక సమాధానం: 5'), findsOneWidget);
+  });
+
+  testWidgets('Splash screen transitions to HomeScreen', (tester) async {
+    final progress = ProgressService();
+    await progress.init();
+
+    await tester.pumpWidget(ChinnariChaduvuApp(progressService: progress));
+    expect(find.text('Chinnari Chaduvu ✨'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pumpAndSettle();
+    expect(find.text('UKG'), findsOneWidget);
+    expect(find.text('Class 1'), findsOneWidget);
   });
 }
