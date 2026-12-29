@@ -5,6 +5,18 @@ A kid-safe, offline-friendly Flutter Android learning app for **UKG and Class 1 
 - **No ads · No login · No Firebase · No external image dependencies**
 - **Portrait-first design** with large rounded tactile buttons and readable Telugu typography
 
+## Download (Android APK)
+
+Download the latest installable APK from the **[GitHub Releases](https://github.com/WebSpider551-Munna/Chinnari_Chaduvu/releases/latest)** page under **Assets**:
+
+| Platform | File | Notes |
+| --- | --- | --- |
+| Android (All devices) | `Chinnari_Chaduvu-vX.Y.Z-universal.apk` | Works on all Android 7.0+ phones |
+| Android (64-bit phones) | `Chinnari_Chaduvu-vX.Y.Z-arm64-v8a.apk` | Smaller download for modern devices |
+| Checksums | `SHA256SUMS.txt` | Verify APK integrity |
+
+*Windows (`.exe`), macOS, and Linux installers can be added to the same Releases workflow later when desktop targets are enabled.*
+
 ## Screens Included
 
 1. **Home Screen** — Choose **UKG** or **Class 1**, view **My Stars**, open **Ask AI** or **Parent Screen**
