@@ -7,7 +7,7 @@ A kid-safe, offline-friendly Flutter Android learning app for **UKG and Class 1 
 
 ## Download (Android APK)
 
-Download the latest installable APK from the **[GitHub Releases](https://github.com/WebSpider551-Munna/Chinnari_Chaduvu/releases/latest)** page under **Assets**:
+Download the latest installable APK from the **[GitHub Releases](https://github.com/WebSpider551-Munna/Study-Buddy/releases/latest)** page under **Assets**:
 
 | Platform | File | Notes |
 | --- | --- | --- |
