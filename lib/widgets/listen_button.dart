@@ -5,8 +5,11 @@ import '../theme/app_theme.dart';
 import 'big_button.dart';
 
 /// Animated TTS Listen / Stop button synced with TtsService (Telugu or English).
+/// When [linesToSpeak] is provided, reads sentence-by-sentence so the UI can
+/// highlight the active line in real time.
 class ListenButton extends StatelessWidget {
   final String textToSpeak;
+  final List<String>? linesToSpeak;
   final String? englishText;
   final String idleLabel;
   final Color color;
@@ -14,6 +17,7 @@ class ListenButton extends StatelessWidget {
   const ListenButton({
     super.key,
     required this.textToSpeak,
+    this.linesToSpeak,
     this.englishText,
     this.idleLabel = 'వినండి (Listen)',
     this.color = AppColors.primary,
@@ -28,11 +32,13 @@ class ListenButton extends StatelessWidget {
         final speaking = tts.isSpeaking;
         final muted = tts.isMuted;
         final isTelugu = tts.isTeluguSelected;
-        final resolvedText = (!isTelugu && englishText != null && englishText!.isNotEmpty)
-            ? englishText!
-            : textToSpeak;
-        final resolvedIdleLabel =
-            muted ? 'Sound Off (Muted)' : (isTelugu ? idleLabel : 'Listen (English)');
+        final resolvedText =
+            (!isTelugu && englishText != null && englishText!.isNotEmpty)
+                ? englishText!
+                : textToSpeak;
+        final resolvedIdleLabel = muted
+            ? 'Sound Off (Muted)'
+            : (isTelugu ? idleLabel : 'Listen (English)');
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -49,6 +55,10 @@ class ListenButton extends StatelessWidget {
                   : () {
                       if (speaking) {
                         tts.stop();
+                      } else if (isTelugu &&
+                          linesToSpeak != null &&
+                          linesToSpeak!.isNotEmpty) {
+                        tts.speakLines(linesToSpeak!);
                       } else {
                         tts.speak(resolvedText);
                       }

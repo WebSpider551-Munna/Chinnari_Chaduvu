@@ -4,7 +4,8 @@ import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import 'home_screen.dart';
 
-/// Warm, animated startup splash screen showcasing the custom app mascot icon.
+/// Animated startup splash screen showcasing the two cute lion cubs mascot,
+/// "Study Buddy" title, and "Learn with fun" tagline.
 class SplashScreen extends StatefulWidget {
   final ProgressService progressService;
 
@@ -65,20 +66,20 @@ class _SplashScreenState extends State<SplashScreen>
                 ScaleTransition(
                   scale: _scale,
                   child: Container(
-                    width: 170,
-                    height: 170,
+                    width: 190,
+                    height: 190,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(40),
+                      borderRadius: BorderRadius.circular(44),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.25),
+                          color: AppColors.primary.withValues(alpha: 0.28),
                           blurRadius: 24,
                           offset: const Offset(0, 12),
                         ),
                       ],
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(40),
+                      borderRadius: BorderRadius.circular(44),
                       child: Image.asset(
                         'assets/images/app_logo.png',
                         fit: BoxFit.cover,
@@ -88,27 +89,35 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
                 const SizedBox(height: 24),
                 const Text(
-                  'చిన్నారి చదువు',
+                  'Study Buddy',
                   style: TextStyle(
-                    fontSize: 32,
+                    fontSize: 36,
                     fontWeight: FontWeight.w900,
                     color: AppColors.textDark,
                   ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Chinnari Chaduvu ✨',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                const SizedBox(height: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text(
+                    'Learn with fun ✨',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryDark,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'సరదాగా తెలుగులో నేర్చుకుందాం!',
+                  'సరదాగా తెలుగులో నేర్చుకుందాం! 🦁🦁',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textMuted,
                   ),

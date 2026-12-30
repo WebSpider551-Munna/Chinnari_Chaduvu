@@ -5,11 +5,17 @@ import '../services/sound_service.dart';
 import '../services/tts_service.dart';
 import '../theme/app_theme.dart';
 
-/// Compact bilingual voice (TE / EN) and speech rate (Slow / Normal) bar.
+/// Compact bilingual voice (TE / EN), speech rate (Slow / Normal), and
+/// optional Auto-Read toggle bar.
 class VoiceControls extends StatelessWidget {
   final ProgressService progressService;
+  final bool showAutoRead;
 
-  const VoiceControls({super.key, required this.progressService});
+  const VoiceControls({
+    super.key,
+    required this.progressService,
+    this.showAutoRead = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,10 +24,11 @@ class VoiceControls extends StatelessWidget {
       builder: (context, _) {
         final isTelugu = progressService.voiceLanguage == TtsService.langTelugu;
         final isSlow = progressService.speechSlow;
+        final autoRead = progressService.autoRead;
 
         return Wrap(
           alignment: WrapAlignment.center,
-          spacing: 10,
+          spacing: 8,
           runSpacing: 8,
           children: [
             _ChipGroup(
@@ -68,6 +75,38 @@ class VoiceControls extends StatelessWidget {
                 ),
               ],
             ),
+            if (showAutoRead)
+              GestureDetector(
+                onTap: () {
+                  SoundService.instance.playTap();
+                  progressService.setAutoRead(!autoRead);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: autoRead ? AppColors.primary : Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: autoRead
+                          ? AppColors.primaryDark
+                          : Colors.amber.shade300,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Text(
+                    autoRead ? '🔁 Auto-Read ON' : '🔁 Auto-Read',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: autoRead ? Colors.white : AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ),
           ],
         );
       },
@@ -87,7 +126,7 @@ class _ChipGroup extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.orange.shade200, width: 1.5),
+        border: Border.all(color: Colors.amber.shade300, width: 1.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

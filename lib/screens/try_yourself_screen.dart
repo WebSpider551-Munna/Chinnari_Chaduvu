@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/quiz_bank.dart';
+import '../data/stickers.dart';
 import '../models/topic.dart';
 import '../services/progress_service.dart';
 import '../services/sound_service.dart';
@@ -13,13 +15,16 @@ import '../widgets/mute_button.dart';
 import '../widgets/shape_painter.dart';
 import '../widgets/star_badge.dart';
 
-/// Screen 5: Try Yourself — 1 picture question, confetti + flying star + chime
-/// on correct answer, gentle shake + retry boop + "Malli try chey" on wrong.
+/// Screen 5: Try Yourself — 3-question randomized mini-quiz!
+/// Correct answer awards chime + buddy praise; finishing the mini-quiz plays
+/// confetti, flies a star into My Stars, updates daily streak, and celebrates
+/// newly unlocked stickers. Wrong answer shakes gently with "Malli try chey!".
 class TryYourselfScreen extends StatefulWidget {
   final ProgressService progressService;
   final List<Topic> topics;
   final int currentIndex;
   final void Function(int nextIndex)? onSelectTopicIndex;
+  final List<QuizQuestion>? questionsOverride;
 
   const TryYourselfScreen({
     super.key,
@@ -27,6 +32,7 @@ class TryYourselfScreen extends StatefulWidget {
     required this.topics,
     required this.currentIndex,
     this.onSelectTopicIndex,
+    this.questionsOverride,
   });
 
   @override
@@ -35,19 +41,25 @@ class TryYourselfScreen extends StatefulWidget {
 
 class _TryYourselfScreenState extends State<TryYourselfScreen>
     with TickerProviderStateMixin {
+  late final List<QuizQuestion> _questions;
+  int _qIndex = 0;
   String? _selectedOptionId;
-  bool _isCorrect = false;
+  bool _questionSolved = false;
+  bool _quizFinished = false;
   bool _earnedNewStar = false;
   bool _showRetryBanner = false;
+  StickerInfo? _unlockedSticker;
 
   late final AnimationController _shakeController;
   late final AnimationController _starFlyController;
 
   Topic get _topic => widget.topics[widget.currentIndex];
+  QuizQuestion get _question => _questions[_qIndex];
 
   @override
   void initState() {
     super.initState();
+    _questions = widget.questionsOverride ?? buildMiniQuizFor(_topic);
     _shakeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 420),
@@ -67,33 +79,59 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
   }
 
   Future<void> _onOptionTap(PracticeOption option) async {
-    if (_isCorrect) return;
+    if (_questionSolved || _quizFinished) return;
 
-    final correct = option.id == _topic.correctAnswer;
+    final correct = option.id == _question.correctAnswer;
     setState(() {
       _selectedOptionId = option.id;
-      _isCorrect = correct;
+      _questionSolved = correct;
       _showRetryBanner = !correct;
     });
 
     if (correct) {
-      final newStar =
-          await widget.progressService.markTopicCompleted(_topic.id);
-      if (mounted) {
-        setState(() => _earnedNewStar = newStar);
-        _starFlyController.forward(from: 0);
-      }
+      final isLast = _qIndex >= _questions.length - 1;
       SoundService.instance.playSuccess();
-      await TtsService.instance.speak(
-        newStar
-            ? 'శభాష్! చాలా బాగుంది! నీకు ఒక స్టార్ వచ్చింది!'
-            : 'శభాష్! మళ్ళీ సరైన సమాధానం చెప్పావు!',
-      );
+
+      if (isLast) {
+        final prevStars = widget.progressService.totalStars;
+        final newStar =
+            await widget.progressService.markTopicCompleted(_topic.id);
+        final nextStars = widget.progressService.totalStars;
+        final newStickers = unlockedStickersFor(nextStars)
+            .where((s) => s.requiredStars > prevStars)
+            .toList();
+
+        if (mounted) {
+          setState(() {
+            _quizFinished = true;
+            _earnedNewStar = newStar;
+            _unlockedSticker = newStickers.isNotEmpty ? newStickers.last : null;
+          });
+          _starFlyController.forward(from: 0);
+        }
+        await TtsService.instance.speak(
+          newStar
+              ? 'రోర్! శభాష్! నీకు ఒక కొత్త స్టార్ వచ్చింది!'
+              : 'శభాష్! మినీ క్విజ్ పూర్తి చేసావు!',
+        );
+      } else {
+        await TtsService.instance.speak('శభాష్! సరైన సమాధానం!');
+      }
     } else {
       _shakeController.forward(from: 0);
       SoundService.instance.playRetry();
       await TtsService.instance.speak('మళ్ళీ ట్రై చెయ్! నువ్వు చేయగలవు!');
     }
+  }
+
+  void _nextQuestion() {
+    SoundService.instance.playTap();
+    setState(() {
+      _qIndex++;
+      _selectedOptionId = null;
+      _questionSolved = false;
+      _showRetryBanner = false;
+    });
   }
 
   void _goNextTopic() {
@@ -111,14 +149,16 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
   @override
   Widget build(BuildContext context) {
     final topic = _topic;
-    final hasNext = widget.currentIndex < widget.topics.length - 1;
+    final question = _question;
+    final hasNextTopic = widget.currentIndex < widget.topics.length - 1;
+    final hasNextQuestion = _qIndex < _questions.length - 1;
 
     return ListenableBuilder(
       listenable: widget.progressService,
       builder: (context, _) {
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Try Yourself ⭐'),
+            title: Text('Mini-Quiz (${_qIndex + 1}/${_questions.length})'),
             actions: [
               MuteButton(progressService: widget.progressService),
               Padding(
@@ -144,10 +184,35 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
             children: [
               SafeArea(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // Mini-quiz progress dots
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(_questions.length, (i) {
+                          final active = i == _qIndex;
+                          final done =
+                              i < _qIndex || (_quizFinished && i == _qIndex);
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            margin: const EdgeInsets.symmetric(horizontal: 5),
+                            width: active ? 28 : 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              color: done
+                                  ? AppColors.success
+                                  : (active
+                                      ? AppColors.primary
+                                      : Colors.amber.shade200),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          );
+                        }),
+                      ),
+                      const SizedBox(height: 12),
+
                       // Topic pill
                       Center(
                         child: Container(
@@ -170,7 +235,7 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
 
                       // Big question card
                       Container(
@@ -195,7 +260,7 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                         child: Column(
                           children: [
                             Text(
-                              topic.practiceQuestion,
+                              question.question,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 fontSize: 23,
@@ -208,8 +273,7 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                             TextButton.icon(
                               onPressed: () {
                                 SoundService.instance.playTap();
-                                TtsService.instance
-                                    .speak(topic.practiceQuestion);
+                                TtsService.instance.speak(question.question);
                               },
                               icon: const Icon(Icons.volume_up_rounded),
                               label: const Text(
@@ -220,14 +284,15 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                           ],
                         ),
                       ),
-                      const SizedBox(height: 22),
+                      const SizedBox(height: 20),
 
-                      // Big picture MCQ options with shake animation on wrong pick
-                      ...topic.options.map((option) {
+                      // Big picture MCQ options
+                      ...question.options.map((option) {
                         final isSelected = _selectedOptionId == option.id;
                         final isRightAnswer =
-                            option.id == topic.correctAnswer && _isCorrect;
-                        final isWrongSelected = isSelected && !_isCorrect;
+                            option.id == question.correctAnswer &&
+                                _questionSolved;
+                        final isWrongSelected = isSelected && !_questionSolved;
 
                         Color bg = Colors.white;
                         Color borderColor = topic.visualData.accentColor
@@ -249,7 +314,7 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                               onTap: () => _onOptionTap(option),
                               borderRadius: BorderRadius.circular(24),
                               child: Container(
-                                constraints: const BoxConstraints(minHeight: 78),
+                                constraints: const BoxConstraints(minHeight: 76),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 18,
                                   vertical: 14,
@@ -294,15 +359,11 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                                       ),
                                     ),
                                     if (isRightAnswer)
-                                      const Text(
-                                        '✅',
-                                        style: TextStyle(fontSize: 28),
-                                      )
+                                      const Text('✅',
+                                          style: TextStyle(fontSize: 28))
                                     else if (isWrongSelected)
-                                      const Text(
-                                        '🔄',
-                                        style: TextStyle(fontSize: 26),
-                                      ),
+                                      const Text('🔄',
+                                          style: TextStyle(fontSize: 26)),
                                   ],
                                 ),
                               ),
@@ -329,10 +390,10 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                         );
                       }),
 
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
 
                       // Wrong feedback banner: "Malli try chey"
-                      if (_showRetryBanner && !_isCorrect)
+                      if (_showRetryBanner && !_questionSolved)
                         AnimatedBuilder(
                           animation: _shakeController,
                           builder: (context, child) {
@@ -357,7 +418,7 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                             child: const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text('😊', style: TextStyle(fontSize: 32)),
+                                Text('🦁', style: TextStyle(fontSize: 32)),
                                 SizedBox(width: 12),
                                 Flexible(
                                   child: Text(
@@ -375,8 +436,38 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                           ),
                         ),
 
-                      // Correct celebration banner + star
-                      if (_isCorrect) ...[
+                      // Intermediate question solved -> Next Question
+                      if (_questionSolved && !_quizFinished && hasNextQuestion) ...[
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE5F9EB),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: AppColors.success, width: 2.5),
+                          ),
+                          child: const Text(
+                            'Roar! Shabash! 🦁 చాలా బాగుంది!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.textDark,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        BigButton(
+                          emoji: '➡️',
+                          label: 'Next Question (${_qIndex + 2}/${_questions.length})',
+                          color: AppColors.primary,
+                          minHeight: 64,
+                          fontSize: 20,
+                          onPressed: _nextQuestion,
+                        ),
+                      ],
+
+                      // Full mini-quiz finished celebration + star + sticker unlock
+                      if (_quizFinished) ...[
                         Container(
                           padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
@@ -389,14 +480,14 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                           ),
                           child: Column(
                             children: [
-                              const Text('🎉⭐🎉',
-                                  style: TextStyle(fontSize: 42)),
+                              const Text('🦁🎉⭐🦁',
+                                  style: TextStyle(fontSize: 40)),
                               const SizedBox(height: 6),
                               const Text(
-                                'Shabash! చాలా బాగుంది!',
+                                'Roar! Shabash! చాలా బాగుంది!',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 24,
+                                  fontSize: 23,
                                   fontWeight: FontWeight.w900,
                                   color: AppColors.textDark,
                                 ),
@@ -404,22 +495,47 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                               const SizedBox(height: 4),
                               Text(
                                 _earnedNewStar
-                                    ? 'You earned +1 My Star! ⭐'
+                                    ? 'You earned +1 My Star & kept your 🔥 streak!'
                                     : 'Great job revising this topic! ⭐',
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  fontSize: 17,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textMuted,
                                 ),
                               ),
+                              if (_unlockedSticker != null) ...[
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: _unlockedSticker!.color,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'New Sticker: ${_unlockedSticker!.emoji} ${_unlockedSticker!.title}!',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                      color: _unlockedSticker!.color,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
                         const SizedBox(height: 16),
                         BigButton(
-                          emoji: hasNext ? '➡️' : '📚',
-                          label: hasNext ? 'Next Topic' : 'Back to Topics',
+                          emoji: hasNextTopic ? '➡️' : '📚',
+                          label: hasNextTopic ? 'Next Topic' : 'Back to Topics',
                           color: AppColors.primary,
                           minHeight: 66,
                           fontSize: 21,
@@ -431,13 +547,11 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                 ),
               ),
 
-              // Confetti overlay on correct answer
               Positioned.fill(
-                child: ConfettiOverlay(play: _isCorrect),
+                child: ConfettiOverlay(play: _quizFinished),
               ),
 
-              // Flying star animation arcing into top-right StarBadge
-              if (_isCorrect)
+              if (_quizFinished)
                 Positioned.fill(
                   child: IgnorePointer(
                     child: AnimatedBuilder(
@@ -447,7 +561,9 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
                             .transform(_starFlyController.value);
                         if (t <= 0 || t >= 1) return const SizedBox.shrink();
                         final alignX = 0.0 + (0.85 * t);
-                        final alignY = 0.35 - (1.28 * t) - 0.25 * math.sin(t * math.pi);
+                        final alignY = 0.35 -
+                            (1.28 * t) -
+                            0.25 * math.sin(t * math.pi);
                         final scale = 1.6 - (0.9 * t);
                         final opacity = t > 0.85 ? (1.0 - t) / 0.15 : 1.0;
                         return Align(

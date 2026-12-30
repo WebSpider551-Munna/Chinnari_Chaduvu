@@ -33,7 +33,7 @@ class ChinnariChaduvuApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Chinnari Chaduvu',
+      title: 'Study Buddy',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       home: homeOverride ?? SplashScreen(progressService: progressService),

@@ -9,9 +9,11 @@ import '../widgets/parent_gate_dialog.dart';
 import '../widgets/star_badge.dart';
 import 'ask_ai_screen.dart';
 import 'parent_screen.dart';
+import 'stickers_screen.dart';
 import 'subjects_screen.dart';
 
-/// Screen 1: Home — Choose UKG / Class 1, view My Stars, open Ask AI or Parent.
+/// Screen 1: Home — Study Buddy ("Learn with fun") two lion cubs theme,
+/// UKG / Class 1 picker, My Stars, Streak & Sticker Album, Ask AI, and Parent.
 class HomeScreen extends StatelessWidget {
   final ProgressService progressService;
 
@@ -46,6 +48,7 @@ class HomeScreen extends StatelessWidget {
       listenable: progressService,
       builder: (context, _) {
         final stars = progressService.totalStars;
+        final streak = progressService.currentStreak;
         final completedCount = progressService.completedTopicIds.length;
 
         return Scaffold(
@@ -60,14 +63,14 @@ class HomeScreen extends StatelessWidget {
                       const Expanded(
                         child: Row(
                           children: [
-                            Text('🌈', style: TextStyle(fontSize: 26)),
+                            Text('🦁', style: TextStyle(fontSize: 26)),
                             SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                'చిన్నారి చదువు',
+                                'Study Buddy',
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 20,
+                                  fontSize: 21,
                                   fontWeight: FontWeight.w900,
                                   color: AppColors.textDark,
                                 ),
@@ -80,25 +83,30 @@ class HomeScreen extends StatelessWidget {
                       StarBadge(
                         stars: stars,
                         label: 'Stars',
-                        onTap: () => _openParentScreen(context),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                StickersScreen(progressService: progressService),
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
 
-                  // Hero welcome banner with custom mascot icon
+                  // Hero banner with two cute lion cubs mascot
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFFFFB74D), Color(0xFFFF8A65)],
+                        colors: [Color(0xFFFFB74D), Color(0xFFFF8F00)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0xFFE0703B),
+                          color: Color(0xFFD97200),
                           offset: Offset(0, 6),
                           blurRadius: 0,
                         ),
@@ -107,21 +115,21 @@ class HomeScreen extends StatelessWidget {
                     child: Column(
                       children: [
                         Container(
-                          width: 92,
-                          height: 92,
+                          width: 112,
+                          height: 112,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: Colors.white, width: 3),
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(color: Colors.white, width: 3.5),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.12),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
+                                color: Colors.black.withValues(alpha: 0.14),
+                                blurRadius: 12,
+                                offset: const Offset(0, 5),
                               ),
                             ],
                           ),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(21),
+                            borderRadius: BorderRadius.circular(24),
                             child: Image.asset(
                               'assets/images/app_logo.png',
                               fit: BoxFit.cover,
@@ -130,18 +138,18 @@ class HomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         const Text(
-                          'Chinnari Chaduvu',
+                          'Study Buddy',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 30,
+                            fontSize: 32,
                             fontWeight: FontWeight.w900,
                             height: 1.15,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
                         const Text(
-                          'సరదాగా తెలుగులో నేర్చుకుందాం!\nChoose your class to begin',
+                          'Learn with fun ✨\nసరదాగా తెలుగులో నేర్చుకుందాం!',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Colors.white,
@@ -150,31 +158,25 @@ class HomeScreen extends StatelessWidget {
                             height: 1.35,
                           ),
                         ),
-                        if (completedCount > 0) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 6,
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            _HeroPill(
+                              text: '🔥 $streak day streak',
                             ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '🎉 $completedCount topics completed!',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
+                            if (completedCount > 0)
+                              _HeroPill(
+                                text: '🎉 $completedCount done',
                               ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
 
                   const Text(
                     'మీ తరగతి ఎంచుకోండి (Choose Class)',
@@ -187,36 +189,51 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  // Big UKG & Class 1 buttons
+                  // Big UKG & Class 1 buttons matched to the two lion cubs' scarf & cap!
                   BigButton(
                     emoji: '🧸',
                     label: 'UKG',
-                    subLabel: 'చిన్న పిల్లల సరదా పాఠాలు',
+                    subLabel: 'చిట్టి సింహం సరదా పాఠాలు',
                     color: AppColors.ukg,
-                    minHeight: 88,
+                    minHeight: 84,
                     fontSize: 28,
                     onPressed: () => _selectClass(context, ClassLevels.ukg),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   BigButton(
                     emoji: '🚀',
                     label: 'Class 1',
                     subLabel: 'మొదటి తరగతి పాఠాలు (CBSE)',
                     color: AppColors.class1,
-                    minHeight: 88,
+                    minHeight: 84,
                     fontSize: 28,
                     onPressed: () => _selectClass(context, ClassLevels.class1),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 20),
 
-                  // Ask AI & Parent row
+                  // Stickers & Streak + Ask AI + Parent buttons
+                  BigButton(
+                    emoji: '🏆',
+                    label: 'My Stickers & Streak',
+                    subLabel: 'Collect cute lion & jungle stickers!',
+                    color: AppColors.primary,
+                    minHeight: 68,
+                    fontSize: 20,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            StickersScreen(progressService: progressService),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   BigButton(
                     emoji: '🎤',
                     label: 'Ask AI — ఏదైనా అడుగు',
                     subLabel: 'Voice or text answers in Telugu',
                     color: AppColors.askAi,
-                    minHeight: 74,
-                    fontSize: 21,
+                    minHeight: 68,
+                    fontSize: 20,
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) =>
@@ -228,9 +245,9 @@ class HomeScreen extends StatelessWidget {
                   BigButton(
                     emoji: '🔒',
                     label: 'Parent Screen',
-                    subLabel: 'Stars, Progress & Voice Settings',
+                    subLabel: 'Stars, Streak, Progress & Settings',
                     color: AppColors.parent,
-                    minHeight: 66,
+                    minHeight: 64,
                     fontSize: 19,
                     onPressed: () => _openParentScreen(context),
                   ),
@@ -240,6 +257,31 @@ class HomeScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _HeroPill extends StatelessWidget {
+  final String text;
+
+  const _HeroPill({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.28),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
     );
   }
 }

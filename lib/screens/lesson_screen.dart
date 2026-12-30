@@ -11,9 +11,9 @@ import '../widgets/mute_button.dart';
 import '../widgets/voice_controls.dart';
 import 'try_yourself_screen.dart';
 
-/// Screen 4: Lesson Screen — tap-to-hear infographic card, simple Telugu
-/// explanation, bilingual TE/EN voice & speed controls, Listen button,
-/// Try Yourself button, and Previous/Next navigation.
+/// Screen 4: Lesson Screen — tap-to-hear infographic card, sentence-by-sentence
+/// read-along highlighting, optional Auto-Read, bilingual TE/EN voice & speed
+/// controls, 3-question mini-quiz button, and Previous/Next navigation.
 class LessonScreen extends StatefulWidget {
   final ProgressService progressService;
   final List<Topic> topics;
@@ -36,10 +36,17 @@ class _LessonScreenState extends State<LessonScreen> {
 
   Topic get _topic => widget.topics[_currentIndex];
 
+  List<String> get _explanationLines => _topic.explanationTe
+      .split('\n')
+      .map((l) => l.trim())
+      .where((l) => l.isNotEmpty)
+      .toList();
+
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex.clamp(0, widget.topics.length - 1);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAutoRead());
   }
 
   @override
@@ -48,12 +55,26 @@ class _LessonScreenState extends State<LessonScreen> {
     super.dispose();
   }
 
+  void _maybeAutoRead() {
+    if (!mounted) return;
+    if (!widget.progressService.autoRead ||
+        !widget.progressService.soundEnabled) {
+      return;
+    }
+    if (TtsService.instance.isTeluguSelected) {
+      TtsService.instance.speakLines(_explanationLines);
+    } else {
+      TtsService.instance.speak('${_topic.titleEn}. ${_topic.explanationEn}');
+    }
+  }
+
   Future<void> _goToIndex(int index) async {
     await TtsService.instance.stop();
     setState(() {
       _currentIndex = index;
       _showEnglishHint = false;
     });
+    _maybeAutoRead();
   }
 
   Future<void> _openQuiz() async {
@@ -81,13 +102,15 @@ class _LessonScreenState extends State<LessonScreen> {
   @override
   Widget build(BuildContext context) {
     final topic = _topic;
+    final lines = _explanationLines;
     final hasPrev = _currentIndex > 0;
     final hasNext = _currentIndex < widget.topics.length - 1;
 
     return ListenableBuilder(
-      listenable: widget.progressService,
+      listenable: Listenable.merge([widget.progressService, TtsService.instance]),
       builder: (context, _) {
         final completed = widget.progressService.isCompleted(topic.id);
+        final activeLine = TtsService.instance.activeLineIndex;
 
         return Scaffold(
           appBar: AppBar(
@@ -100,7 +123,8 @@ class _LessonScreenState extends State<LessonScreen> {
                 padding: const EdgeInsets.only(right: 12),
                 child: Icon(
                   completed ? Icons.star_rounded : Icons.star_outline_rounded,
-                  color: completed ? AppColors.starGoldDark : Colors.grey.shade400,
+                  color:
+                      completed ? AppColors.starGoldDark : Colors.grey.shade400,
                   size: 30,
                 ),
               ),
@@ -112,7 +136,6 @@ class _LessonScreenState extends State<LessonScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Topic heading
                   Text(
                     topic.titleEn,
                     textAlign: TextAlign.center,
@@ -137,14 +160,15 @@ class _LessonScreenState extends State<LessonScreen> {
                   InfographicCard(visualData: topic.visualData),
                   const SizedBox(height: 16),
 
-                  // Simple Telugu explanation box (2-3 lines)
+                  // Simple Telugu explanation with live read-along highlight
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
-                        color: topic.visualData.accentColor.withValues(alpha: 0.35),
+                        color:
+                            topic.visualData.accentColor.withValues(alpha: 0.35),
                         width: 2,
                       ),
                     ),
@@ -155,7 +179,7 @@ class _LessonScreenState extends State<LessonScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'తెలుగులో సులభంగా:',
+                              '🦁 తెలుగులో సులభంగా:',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
@@ -172,22 +196,45 @@ class _LessonScreenState extends State<LessonScreen> {
                                     : Icons.translate_rounded,
                                 size: 18,
                               ),
-                              label: Text(_showEnglishHint ? 'Hide EN' : 'EN Hint'),
+                              label: Text(
+                                _showEnglishHint ? 'Hide EN' : 'EN Hint',
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          topic.explanationTe,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textDark,
-                            height: 1.55,
+                        const SizedBox(height: 6),
+                        for (int i = 0; i < lines.length; i++)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            margin: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: activeLine == i
+                                  ? AppColors.highlightYellow
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(14),
+                              border: activeLine == i
+                                  ? Border.all(
+                                      color: AppColors.primary,
+                                      width: 1.5,
+                                    )
+                                  : null,
+                            ),
+                            child: Text(
+                              lines[i],
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textDark,
+                                height: 1.48,
+                              ),
+                            ),
                           ),
-                        ),
                         if (_showEnglishHint) ...[
-                          const Divider(height: 22),
+                          const Divider(height: 20),
                           Text(
                             topic.explanationEn,
                             style: const TextStyle(
@@ -203,24 +250,28 @@ class _LessonScreenState extends State<LessonScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Bilingual TE/EN + Slow/Normal voice controls
-                  VoiceControls(progressService: widget.progressService),
+                  // Bilingual TE/EN + Slow/Normal + Auto-Read controls
+                  VoiceControls(
+                    progressService: widget.progressService,
+                    showAutoRead: true,
+                  ),
                   const SizedBox(height: 12),
 
-                  // TTS Listen button
+                  // TTS Listen button with read-along highlighting
                   ListenButton(
                     textToSpeak: '${topic.titleTe}. ${topic.explanationTe}',
+                    linesToSpeak: lines,
                     englishText: '${topic.titleEn}. ${topic.explanationEn}',
                     color: topic.visualData.accentColor,
                   ),
                   const SizedBox(height: 12),
 
-                  // Try Yourself button
+                  // Mini-Quiz button
                   BigButton(
                     emoji: '⭐',
                     label: completed
-                        ? 'Try Again! (మళ్ళీ ఆడదాం)'
-                        : 'Try Yourself! (ప్రయత్నించు)',
+                        ? 'Play Mini-Quiz Again!'
+                        : 'Try Yourself! (మినీ క్విజ్)',
                     color: AppColors.success,
                     minHeight: 68,
                     fontSize: 21,
@@ -240,8 +291,9 @@ class _LessonScreenState extends State<LessonScreen> {
                               : Colors.grey.shade400,
                           minHeight: 58,
                           fontSize: 18,
-                          onPressed:
-                              hasPrev ? () => _goToIndex(_currentIndex - 1) : null,
+                          onPressed: hasPrev
+                              ? () => _goToIndex(_currentIndex - 1)
+                              : null,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -254,8 +306,9 @@ class _LessonScreenState extends State<LessonScreen> {
                               : Colors.grey.shade400,
                           minHeight: 58,
                           fontSize: 18,
-                          onPressed:
-                              hasNext ? () => _goToIndex(_currentIndex + 1) : null,
+                          onPressed: hasNext
+                              ? () => _goToIndex(_currentIndex + 1)
+                              : null,
                         ),
                       ),
                     ],

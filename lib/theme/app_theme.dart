@@ -1,28 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Kid-safe, bright, portrait-first design tokens for Chinnari Chaduvu.
+/// Warm golden lion-cub buddy design tokens for Study Buddy ("Learn with fun").
 class AppColors {
-  static const Color background = Color(0xFFFFF8E7);
+  static const Color background = Color(0xFFFFF7E0); // Sunny honey cream
   static const Color surface = Colors.white;
-  static const Color textDark = Color(0xFF2B213A);
-  static const Color textMuted = Color(0xFF6B5E7B);
+  static const Color textDark = Color(0xFF3A2314); // Warm cub cocoa
+  static const Color textMuted = Color(0xFF765744);
 
-  static const Color primary = Color(0xFFFF7A00);
-  static const Color ukg = Color(0xFF26B8A6);
-  static const Color class1 = Color(0xFF5C6BF5);
+  static const Color primary = Color(0xFFFF961A); // Golden lion mane orange
+  static const Color primaryDark = Color(0xFFD97200);
+  static const Color ukg = Color(0xFF1CB8A6); // Cub #1 bright teal scarf
+  static const Color class1 = Color(0xFF3B82F6); // Cub #2 sunny blue cap
 
-  static const Color maths = Color(0xFFFF8C42);
-  static const Color english = Color(0xFF3FA9F5);
-  static const Color evs = Color(0xFF4CAF50);
+  static const Color maths = Color(0xFFFF8A24);
+  static const Color english = Color(0xFF2EA4F2);
+  static const Color evs = Color(0xFF39B55C);
   static const Color telugu = Color(0xFFF4A900);
   static const Color hindi = Color(0xFFEC407A);
 
   static const Color starGold = Color(0xFFFFD600);
-  static const Color starGoldDark = Color(0xFFE0A800);
+  static const Color starGoldDark = Color(0xFFE09F00);
+  static const Color streakFlame = Color(0xFFFF6D00);
+  static const Color highlightYellow = Color(0xFFFFF1A8);
   static const Color success = Color(0xFF2EBD59);
-  static const Color retry = Color(0xFFFF7043);
-  static const Color askAi = Color(0xFF8E54E9);
-  static const Color parent = Color(0xFF455A64);
+  static const Color retry = Color(0xFFFF6B47);
+  static const Color askAi = Color(0xFF7E57C2);
+  static const Color parent = Color(0xFF5D4037);
 }
 
 class AppTheme {
@@ -106,15 +109,15 @@ class AppTheme {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(22),
-          borderSide: BorderSide(color: Colors.orange.shade200, width: 2),
+          borderSide: BorderSide(color: Colors.amber.shade300, width: 2),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(22),
-          borderSide: BorderSide(color: Colors.orange.shade200, width: 2),
+          borderSide: BorderSide(color: Colors.amber.shade300, width: 2),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(22),
-          borderSide: const BorderSide(color: AppColors.askAi, width: 2.5),
+          borderSide: const BorderSide(color: AppColors.primary, width: 2.5),
         ),
       ),
     );

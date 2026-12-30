@@ -81,21 +81,30 @@ class ParentScreen extends StatelessWidget {
                     Expanded(
                       child: _StatCard(
                         emoji: '⭐',
-                        label: 'My Stars',
+                        label: 'Stars',
                         value: '$stars',
                         color: AppColors.starGoldDark,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _StatCard(
+                        emoji: '🔥',
+                        label: 'Streak',
+                        value: '${progressService.currentStreak}d',
+                        color: AppColors.streakFlame,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: _StatCard(
                         emoji: '✅',
-                        label: 'Completed',
+                        label: 'Done',
                         value: '$completedCount/$totalTopics',
                         color: AppColors.success,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: _StatCard(
                         emoji: '📈',
@@ -145,8 +154,27 @@ class ParentScreen extends StatelessWidget {
                         onChanged: (val) =>
                             progressService.setSoundEnabled(val),
                       ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Auto-Read Lessons',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Start reading aloud automatically with line highlighting',
+                        ),
+                        value: progressService.autoRead,
+                        activeThumbColor: AppColors.primary,
+                        onChanged: (val) => progressService.setAutoRead(val),
+                      ),
                       const SizedBox(height: 8),
-                      VoiceControls(progressService: progressService),
+                      VoiceControls(
+                        progressService: progressService,
+                        showAutoRead: true,
+                      ),
                     ],
                   ),
                 ),

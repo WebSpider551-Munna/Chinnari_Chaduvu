@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to create or update (e.g. v1.0.0)'
+        description: 'Release tag to create or update (e.g. v1.2.0)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.2.0'
 
 permissions:
   contents: write
@@ -50,7 +50,7 @@ jobs:
           flutter build apk --release
           mkdir -p release-assets
           cp build/app/outputs/flutter-apk/app-release.apk \
-            "release-assets/Chinnari_Chaduvu-${{ github.event.inputs.tag || github.ref_name }}-universal.apk"
+            "release-assets/Study_Buddy-${{ github.event.inputs.tag || github.ref_name }}-universal.apk"
 
       - name: Build split-per-ABI release APKs
         run: flutter build apk --release --split-per-abi
@@ -63,7 +63,7 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           if [ -f build/app/outputs/flutter-apk/app-arm64-v8a-release.apk ]; then
             cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
-              "release-assets/Chinnari_Chaduvu-${TAG}-arm64-v8a.apk"
+              "release-assets/Study_Buddy-${TAG}-arm64-v8a.apk"
           fi
           (cd release-assets && sha256sum *.apk > SHA256SUMS.txt)
           ls -lh release-assets
@@ -71,7 +71,7 @@ jobs:
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: chinnari-chaduvu-android-apks
+          name: study-buddy-android-apks
           path: release-assets/*
 
       - name: Publish GitHub Release with APK assets
@@ -81,11 +81,13 @@ jobs:
           TAG: ${{ steps.stage.outputs.tag }}
         run: |
           cat <<EOF > release-notes.md
-          Direct installable Android APK builds for **Chinnari Chaduvu ${TAG}** (Android 7.0+ / minSdk 24, debug-signed release build for easy testing).
+          **Study Buddy ${TAG}** — *Learn with fun!* 🦁🦁
+
+          Direct installable Android APK builds (Android 7.0+ / minSdk 24, updates cleanly over earlier builds preserving stars & streaks).
 
           ### Downloads (Assets)
-          - **\`Chinnari_Chaduvu-${TAG}-universal.apk\`** — Works on all Android devices
-          - **\`Chinnari_Chaduvu-${TAG}-arm64-v8a.apk\`** — Smaller download for most modern 64-bit Android phones
+          - **\`Study_Buddy-${TAG}-arm64-v8a.apk\`** — Smaller download for most modern 64-bit Android phones
+          - **\`Study_Buddy-${TAG}-universal.apk\`** — Works on all Android devices
           - **\`SHA256SUMS.txt\`** — Verify file integrity
 
           ### Install on Android
@@ -97,7 +99,7 @@ jobs:
             gh release upload "$TAG" release-assets/* --clobber
           else
             gh release create "$TAG" release-assets/* \
-              --title "Chinnari Chaduvu ${TAG}" \
+              --title "Study Buddy ${TAG} — Learn with fun" \
               --notes-file release-notes.md \
               --latest
           fi

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/topic.dart';
 import '../theme/app_theme.dart';
+import 'new_topics_v12.dart';
 
 /// All 5 subjects shown on the Subjects screen.
 const List<SubjectInfo> appSubjects = [
@@ -980,6 +981,7 @@ const List<Topic> allTopics = [
     correctAnswer: 'paani',
     keywords: ['hindi words', 'namaste', 'paani', 'ghar', 'హిందీ పదాలు'],
   ),
+  ...v12ExtraTopics,
 ];
 
 /// Returns all topics available for a given class and subject.

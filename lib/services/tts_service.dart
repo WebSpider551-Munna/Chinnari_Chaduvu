@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 /// Singleton wrapper around flutter_tts supporting Telugu (te-IN) and English
-/// (en-IN) bilingual switching plus Slow/Normal speech rate controls.
+/// (en-IN) bilingual switching, Slow/Normal speed, mute, and sequential
+/// sentence-by-sentence read-along highlighting.
 class TtsService extends ChangeNotifier {
   TtsService._internal();
   static final TtsService instance = TtsService._internal();
@@ -17,6 +18,8 @@ class TtsService extends ChangeNotifier {
   bool _isSpeaking = false;
   bool _isSlow = false;
   bool _muted = false;
+  int? _activeLineIndex;
+  int _speakSessionId = 0;
   String? _statusMessage;
   String _preferredLanguage = langTelugu;
   String _activeLanguage = langTelugu;
@@ -25,6 +28,7 @@ class TtsService extends ChangeNotifier {
   bool get isSlow => _isSlow;
   bool get isMuted => _muted;
   bool get isTeluguSelected => _preferredLanguage == langTelugu;
+  int? get activeLineIndex => _activeLineIndex;
   String? get statusMessage => _statusMessage;
   String get preferredLanguage => _preferredLanguage;
   String get activeLanguage => _activeLanguage;
@@ -122,15 +126,20 @@ class TtsService extends ChangeNotifier {
         notifyListeners();
       });
       _tts.setCompletionHandler(() {
-        _isSpeaking = false;
-        notifyListeners();
+        // Keep activeLineIndex managed by speakLines when running sequentially.
+        if (_activeLineIndex == null) {
+          _isSpeaking = false;
+          notifyListeners();
+        }
       });
       _tts.setCancelHandler(() {
         _isSpeaking = false;
+        _activeLineIndex = null;
         notifyListeners();
       });
       _tts.setErrorHandler((_) {
         _isSpeaking = false;
+        _activeLineIndex = null;
         _statusMessage = 'ఈ ఫోన్‌లో వాయిస్ ప్యాక్ దొరకలేదు.';
         notifyListeners();
       });
@@ -151,12 +160,14 @@ class TtsService extends ChangeNotifier {
     final cleaned = text.trim();
     if (cleaned.isEmpty) return;
 
+    final session = ++_speakSessionId;
     final targetLang = languageOverride ?? _preferredLanguage;
     try {
-      if (_isSpeaking) {
-        await _tts.stop();
-      }
+      await _tts.stop();
+      await _tts.awaitSpeakCompletion(false);
+      if (session != _speakSessionId) return;
       _statusMessage = null;
+      _activeLineIndex = null;
       _isSpeaking = true;
       notifyListeners();
       await _tts.setSpeechRate(_isSlow ? rateSlow : rateNormal);
@@ -164,21 +175,74 @@ class TtsService extends ChangeNotifier {
       await _tts.speak(cleaned);
     } catch (_) {
       _isSpeaking = false;
+      _activeLineIndex = null;
       _statusMessage = 'Could not play voice right now.';
       notifyListeners();
     }
   }
 
-  Future<void> stop() async {
-    if (!_initialized) return;
+  /// Speaks each line in order and updates [activeLineIndex] so the UI can
+  /// highlight each sentence as it is read aloud.
+  Future<void> speakLines(
+    List<String> lines, {
+    String? languageOverride,
+  }) async {
+    if (_muted || lines.isEmpty) return;
+    await init();
+    final session = ++_speakSessionId;
+    final targetLang = languageOverride ?? _preferredLanguage;
+
     try {
       await _tts.stop();
+      await _tts.setSpeechRate(_isSlow ? rateSlow : rateNormal);
+      await _configureLanguage(targetLang);
+      await _tts.awaitSpeakCompletion(true);
+
+      _isSpeaking = true;
+      _statusMessage = null;
+      notifyListeners();
+
+      for (int i = 0; i < lines.length; i++) {
+        if (session != _speakSessionId || _muted) break;
+        final text = lines[i].trim();
+        if (text.isEmpty) continue;
+        _activeLineIndex = i;
+        notifyListeners();
+        await _tts.speak(text);
+        if (session != _speakSessionId || _muted) break;
+        await Future.delayed(const Duration(milliseconds: 140));
+      }
     } catch (_) {
-      // Ignore stop errors when plugin is uninitialized in test environments.
+      _statusMessage = 'Could not play voice right now.';
+    } finally {
+      if (session == _speakSessionId) {
+        _activeLineIndex = null;
+        _isSpeaking = false;
+        try {
+          await _tts.awaitSpeakCompletion(false);
+        } catch (_) {}
+        notifyListeners();
+      }
     }
+  }
+
+  Future<void> stop() async {
+    _speakSessionId++;
+    if (!_initialized) {
+      _activeLineIndex = null;
+      _isSpeaking = false;
+      return;
+    }
+    try {
+      await _tts.stop();
+      await _tts.awaitSpeakCompletion(false);
+    } catch (_) {
+      // Ignore stop errors in test environments.
+    }
+    _activeLineIndex = null;
     if (_isSpeaking) {
       _isSpeaking = false;
-      notifyListeners();
     }
+    notifyListeners();
   }
 }

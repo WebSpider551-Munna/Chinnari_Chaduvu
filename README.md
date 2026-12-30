@@ -1,9 +1,9 @@
-# Chinnari Chaduvu (చిన్నారి చదువు)
+# Study Buddy — *Learn with fun* 🦁🦁
 
-A kid-safe, offline-friendly Flutter Android learning app for **UKG and Class 1 CBSE** students. Topics are explained in **simple Telugu** with colourful widget/emoji/vector infographic cards, Telugu voice narration (`te-IN`), voice/text Q&A, and one interactive practice question per topic.
+A kid-safe, offline-friendly Flutter Android learning app for **UKG and Class 1 CBSE** students featuring a cheerful **two cute lion cubs** theme. Topics are explained in **simple Telugu** with colourful tap-to-hear infographic cards, Telugu/English voice narration, 3-question randomized mini-quizzes, daily streaks, collectible stickers, and Ask AI.
 
 - **No ads · No login · No Firebase · No external image dependencies**
-- **Portrait-first design** with large rounded tactile buttons and readable Telugu typography
+- **Portrait-first design** with large rounded tactile buttons and bundled **Noto Sans Telugu** fonts
 
 ## Download (Android APK)
 
@@ -15,66 +15,28 @@ Download the latest installable APK from the **[GitHub Releases](https://github.
 | Android (64-bit phones) | `Chinnari_Chaduvu-vX.Y.Z-arm64-v8a.apk` | Smaller download for modern devices |
 | Checksums | `SHA256SUMS.txt` | Verify APK integrity |
 
-*Windows (`.exe`), macOS, and Linux installers can be added to the same Releases workflow later when desktop targets are enabled.*
+*Note: The Android `applicationId` remains `com.chinnarichaduvu.app` so updates install smoothly over v1.0/v1.1 builds without losing stars or streaks.*
 
-## What's New in v1.1
+## What's New in v1.2.0
 
-- **Custom App Icon & Animated Splash Screen** on warm cream background
-- **Tap-to-Hear Visual Cards** — tap any individual tile, shape, colour, comparison, or equation to hear it spoken aloud
-- **Bilingual Voice Toggle & Speed Control** — switch between **TE (తెలుగు)** / **EN** and **Slow / Normal** narration speed
-- **Offline Sound Effects & Animations** — tap pops, star reward chimes, gentle retry boop, mute toggle, wrong-answer shake, and flying star animation into **My Stars**
-- **Parent Gate** — quick math lock protecting **Parent Screen** and **Reset Progress**
-- **Bundled Noto Sans Telugu Font** for crisp, consistent Telugu rendering across all Android brands
+- **Rebranded to Study Buddy** (*"Learn with fun"*) with a warm golden **two cute little lion cubs** theme and brand-new app icon + splash screen
+- **3-Question Randomized Mini-Quizzes** — powered by `lib/data/quiz_bank.dart`, every topic pulls up to 3 shuffled picture MCQs
+- **42 Curriculum Topics** (+16 new topics across Telugu Gunintalu/Colours/Days/Numbers, Hindi Vyanjan/Ginti/Colours & Animals, UKG Pre-Number/Missing Numbers/Rhyming/Phonics, and EVS Family/Healthy Food/Seasons/Transport/Helpers)
+- **Daily Streak & Collectible Sticker Album** — 1 lesson/quiz a day builds a 🔥 streak, and stars unlock cute lion & jungle stickers (`lib/screens/stickers_screen.dart`)
+- **Auto-Read & Read-Along Highlighting** — optional Auto-Read toggle with live golden sentence highlighting as `flutter_tts` reads each line aloud
+- *(Finger Tracing Board intentionally excluded as requested)*
 
 ## Screens Included
 
-1. **Home Screen** — Choose **UKG** or **Class 1**, view **My Stars**, open **Ask AI** or **Parent Screen**
-2. **Subjects Screen** — **Maths, English, EVS, Telugu, Hindi** with live progress counts and class switcher
-3. **Topic List Screen** — Shows star status for every completed and pending topic
-4. **Lesson Screen** — Colourful infographic visual card, 2–3 line simple Telugu explanation, optional EN Hint toggle, **Listen** button (`flutter_tts`, `te-IN`), **Previous / Next**, and **Try Yourself**
-5. **Try Yourself Screen** — 1 picture-based MCQ; correct answer triggers confetti + `+1 My Star`, wrong answer encourages `"Malli try chey!"`
-6. **Ask AI Screen** — Big mic button (`speech_to_text`), text input box, starter chips, max 3-line simple Telugu answer with matching visual card, Listen button, and link to the full lesson (offline on-device matcher + simple `+/-` math solver)
-7. **Parent Screen** — Total stars, completed topics list, subject-wise progress bars, and confirmed Reset Progress button
-
-## Project Structure
-
-```text
-lib/
-├── main.dart                     # Portrait lock, ThemeData, ProgressService bootstrap
-├── theme/app_theme.dart          # Kid-safe bright colour tokens & typography
-├── models/
-│   ├── topic.dart                # Topic, VisualData, PracticeOption, SubjectInfo
-│   └── progress.dart             # UserProgress model
-├── data/
-│   └── topics.dart               # 26 topics (22 CBSE requested + 4 Telugu/Hindi starter)
-├── services/
-│   ├── progress_service.dart     # shared_preferences local storage
-│   ├── tts_service.dart          # flutter_tts configured for te-IN
-│   ├── stt_service.dart          # speech_to_text (te_IN / en_IN fallback)
-│   └── ask_ai_service.dart       # Offline math & keyword matcher
-├── widgets/
-│   ├── big_button.dart           # Chunky rounded tactile button
-│   ├── star_badge.dart           # Gold star pill counter
-│   ├── shape_painter.dart        # CustomPaint geometric shapes
-│   ├── infographic_card.dart     # Multi-layout visual learning card
-│   ├── listen_button.dart        # Telugu TTS Listen/Stop control
-│   ├── confetti_overlay.dart     # Custom canvas confetti animation
-│   └── subject_card.dart         # Colour-coded subject tile with progress bar
-└── screens/
-    ├── home_screen.dart
-    ├── subjects_screen.dart
-    ├── topic_list_screen.dart
-    ├── lesson_screen.dart
-    ├── try_yourself_screen.dart
-    ├── ask_ai_screen.dart
-    └── parent_screen.dart
-```
-
-## Adding More Topics
-
-Open `lib/data/topics.dart` and append a new `Topic(...)` entry to `allTopics`. Every topic supports:
-
-`id`, `classLevel`, `subject`, `titleEn`, `titleTe`, `visualData`, `explanationTe`, `explanationEn`, `practiceQuestion`, `options`, `correctAnswer`, and `keywords`.
+1. **Splash Screen** — Animated two lion cubs mascot, **Study Buddy**, and **Learn with fun**
+2. **Home Screen** — UKG / Class 1 picker, **My Stars**, Streak pill, **My Stickers & Streak**, **Ask AI**, and math-gated **Parent Screen**
+3. **Subjects Screen** — **Maths, English, EVS, Telugu, Hindi** with live progress counts
+4. **Topic List Screen** — Completed star status for all 42 topics
+5. **Lesson Screen** — Tap-to-hear infographic cards, live sentence highlighting, bilingual TE/EN & Slow/Normal/Auto-Read controls, Prev/Next, and Mini-Quiz
+6. **Try Yourself (Mini-Quiz)** — 3-question randomized picture quiz, confetti, flying star, sticker unlock banner, gentle shake + `"Malli try chey!"` on wrong picks
+7. **Stickers & Streak Screen** — Daily streak counter, next sticker progress bar, and tappable 9-sticker album
+8. **Ask AI Screen** — Mic (`speech_to_text`) + text box, offline math & keyword matcher, max 3-line simple Telugu answer + visual card
+9. **Parent Screen** — Stars, streak, subject-wise progress bars, completed topics list, sound/voice/auto-read settings, and math-gated Reset Progress
 
 ## Run & Verify Locally
 
@@ -85,30 +47,11 @@ flutter test
 flutter run
 ```
 
-## Build Release APK
+## Build & Release
+
+Push a version tag (`v*`) to trigger the automated [GitHub Actions release workflow](.github/workflows/release.yml) that runs `flutter analyze`, `flutter test`, builds both universal and `arm64-v8a` APKs + `SHA256SUMS.txt`, and publishes them under **GitHub Releases → Assets**:
 
 ```bash
-# Quick unsigned/debug-signed release APK for testing on an Android phone
-flutter build apk --release
-
-# Output file location:
-# build/app/outputs/flutter-apk/app-release.apk
+git tag -a v1.2.1 -m "Study Buddy v1.2.1"
+git push origin v1.2.1
 ```
-
-### Installing on Your Phone
-
-1. Copy `build/app/outputs/flutter-apk/app-release.apk` to your Android device (or connect via USB and run `flutter install --release`).
-2. Allow **Install unknown apps** if prompted.
-3. For best Telugu voice narration, enable Google **Telugu (India)** voice data under:
-   *Android Settings → Accessibility / System → Text-to-speech output → Preferred engine → Voice data*.
-
-### Signing for Play Store Distribution
-
-1. Generate a release keystore:
-   ```bash
-   keytool -genkey -v -keystore ~/chinnari-release-key.jks \
-     -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-   ```
-2. Create `android/key.properties` (keep it out of git!) with `storePassword`, `keyPassword`, `keyAlias`, and `storeFile`.
-3. Configure `signingConfigs.release` in `android/app/build.gradle.kts` to read from `key.properties`.
-4. Run `flutter build apk --release` (or `flutter build appbundle --release` for Google Play).

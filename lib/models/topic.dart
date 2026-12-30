@@ -95,9 +95,21 @@ class PracticeOption {
   });
 }
 
-/// Core learning topic model matching the required schema:
-/// id, class, subject, title_en, title_te, visual_data,
-/// explanation_te, explanation_en, practice_question, options, correct_answer.
+/// A single picture-based MCQ inside a topic's randomized mini-quiz pool.
+class QuizQuestion {
+  final String question;
+  final List<PracticeOption> options;
+  final String correctAnswer;
+
+  const QuizQuestion({
+    required this.question,
+    required this.options,
+    required this.correctAnswer,
+  });
+}
+
+/// Core learning topic model matching the required schema plus an extensible
+/// `extraQuestions` pool for 3-question randomized mini-quizzes.
 class Topic {
   final String id;
   final String classLevel;
@@ -110,6 +122,7 @@ class Topic {
   final String practiceQuestion;
   final List<PracticeOption> options;
   final String correctAnswer;
+  final List<QuizQuestion> extraQuestions;
   final List<String> keywords;
 
   const Topic({
@@ -124,12 +137,23 @@ class Topic {
     required this.practiceQuestion,
     required this.options,
     required this.correctAnswer,
+    this.extraQuestions = const [],
     this.keywords = const [],
   });
 
   bool appliesToClass(String selectedClass) {
     return classLevel == ClassLevels.both || classLevel == selectedClass;
   }
+
+  /// Primary question followed by any extra questions in the topic's pool.
+  List<QuizQuestion> get allQuestions => [
+        QuizQuestion(
+          question: practiceQuestion,
+          options: options,
+          correctAnswer: correctAnswer,
+        ),
+        ...extraQuestions,
+      ];
 
   /// Export map using exact snake_case keys requested for future extensibility.
   Map<String, dynamic> toMetadataMap() {
