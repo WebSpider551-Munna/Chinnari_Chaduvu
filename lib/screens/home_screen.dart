@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/big_button.dart';
 import '../widgets/mute_button.dart';
 import '../widgets/parent_gate_dialog.dart';
+import '../widgets/profile_switcher_bar.dart';
 import '../widgets/star_badge.dart';
 import 'ask_ai_screen.dart';
 import 'parent_screen.dart';
@@ -92,7 +93,9 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
+                  ProfileSwitcherBar(progressService: progressService),
+                  const SizedBox(height: 14),
 
                   // Hero banner with two cute lion cubs mascot
                   Container(

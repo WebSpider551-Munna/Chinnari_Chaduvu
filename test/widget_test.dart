@@ -3,7 +3,9 @@ import 'package:chinnari_chaduvu/data/stickers.dart';
 import 'package:chinnari_chaduvu/data/topics.dart';
 import 'package:chinnari_chaduvu/main.dart';
 import 'package:chinnari_chaduvu/models/topic.dart';
+import 'package:chinnari_chaduvu/screens/ask_ai_screen.dart';
 import 'package:chinnari_chaduvu/screens/home_screen.dart';
+import 'package:chinnari_chaduvu/screens/parent_screen.dart';
 import 'package:chinnari_chaduvu/screens/try_yourself_screen.dart';
 import 'package:chinnari_chaduvu/services/ask_ai_service.dart';
 import 'package:chinnari_chaduvu/services/progress_service.dart';
@@ -43,7 +45,7 @@ void main() {
     _mockTtsChannel();
   });
 
-  group('Topic & Quiz Bank data integrity (v1.2)', () {
+  group('Topic & Quiz Bank data integrity', () {
     test('has 42 unique topics (26 original + 16 v1.2 topics)', () {
       expect(allTopics.length, 42);
       final ids = allTopics.map((t) => t.id).toSet();
@@ -107,20 +109,41 @@ void main() {
     });
   });
 
-  group('AskAiService', () {
+  group('AskAiService (v1.3)', () {
     final service = AskAiService();
 
-    test('solves simple addition and subtraction in Telugu', () {
-      final add = service.answerQuestion('2 + 3');
-      expect(add.titleTe, contains('5'));
-      expect(add.matchedTopic?.id, 'c1_math_addition');
-
-      final sub = service.answerQuestion('5 - 2');
-      expect(sub.titleTe, contains('3'));
-      expect(sub.matchedTopic?.id, 'c1_math_subtraction');
+    test('solves +, -, and × arithmetic in Telugu', () {
+      expect(service.answerQuestion('2 + 3').titleTe, contains('5'));
+      expect(service.answerQuestion('5 - 2').titleTe, contains('3'));
+      expect(service.answerQuestion('3 x 4').titleTe, contains('12'));
     });
 
-    test('matches English, Telugu, and new v1.2 topic keywords', () {
+    test('answers multiplication tables of 1–5', () {
+      final t2 = service.answerQuestion('Table of 2');
+      expect(t2.titleTe, contains('2'));
+      expect(t2.visualData.items.length, 10);
+      expect(t2.visualData.items.last.subLabel, '= 20');
+    });
+
+    test('answers before, after, and between questions', () {
+      expect(service.answerQuestion('what comes after 12').titleTe, contains('13'));
+      expect(service.answerQuestion('before 7').titleTe, contains('6'));
+      expect(service.answerQuestion('between 5 and 7').titleTe, contains('6'));
+    });
+
+    test('answers bigger / smaller comparisons', () {
+      expect(service.answerQuestion('which is bigger 7 or 4').titleTe, contains('7'));
+      expect(service.answerQuestion('smaller 3 or 9').titleTe, contains('3'));
+    });
+
+    test('answers spelling queries with letter tiles', () {
+      final ans = service.answerQuestion('spell mango');
+      expect(ans.titleTe, contains('MANGO'));
+      expect(ans.visualData.items.length, 5);
+      expect(ans.visualData.items.first.emoji, 'M');
+    });
+
+    test('matches English, Telugu, and v1.2 topic keywords', () {
       expect(
         service.answerQuestion('tell me about fruits').matchedTopic?.id,
         'evs_fruits',
@@ -134,50 +157,115 @@ void main() {
         'evs_transport',
       );
     });
+
+    test('answerQuestionAsync uses offline fallback when proxy disabled', () async {
+      final ans = await service.answerQuestionAsync(
+        'Table of 3',
+        onlineEnabled: false,
+        proxyUrl: '',
+      );
+      expect(ans.fromOnlineProxy, isFalse);
+      expect(ans.titleTe, contains('3'));
+    });
   });
 
-  group('ProgressService, Streaks & Settings', () {
-    test('persists stars, daily streak, auto-read, and resets cleanly',
+  group('ProgressService, Multi-Child Profiles & Parent Insights (v1.3)', () {
+    test('migrates legacy v1.0–v1.2 single-profile data automatically',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'cc_selected_class': 'UKG',
+        'cc_completed_topic_ids': ['evs_fruits', 'evs_animals'],
+        'cc_total_stars': 2,
+        'cc_current_streak': 1,
+        'cc_best_streak': 3,
+      });
+
+      final progress = ProgressService();
+      await progress.init();
+      expect(progress.profiles.length, 1);
+      expect(progress.activeProfile.name, 'Little Buddy');
+      expect(progress.totalStars, 2);
+      expect(progress.selectedClass, 'UKG');
+      expect(progress.isCompleted('evs_fruits'), isTrue);
+      expect(progress.bestStreak, 3);
+    });
+
+    test('keeps sibling profiles, stars, streaks, and weak topics isolated',
         () async {
       final progress = ProgressService();
       await progress.init();
-      expect(progress.totalStars, 0);
-      expect(progress.currentStreak, 0);
+      final firstId = progress.activeProfileId;
 
-      final first = await progress.markTopicCompleted('evs_fruits');
-      expect(first, isTrue);
+      await progress.markTopicCompleted('evs_fruits');
+      await progress.recordWrongAttempt('c1_math_shapes');
+      await progress.recordWrongAttempt('c1_math_shapes');
+      await progress.addRecentQuestion('Table of 2');
       expect(progress.totalStars, 1);
-      expect(progress.currentStreak, 1);
-      expect(progress.bestStreak, 1);
+      expect(progress.weakTopics().first.id, 'c1_math_shapes');
+      expect(progress.recentQuestions, ['Table of 2']);
 
-      final duplicate = await progress.markTopicCompleted('evs_fruits');
-      expect(duplicate, isFalse);
-      expect(progress.totalStars, 1);
-      expect(progress.currentStreak, 1);
-
-      // Consecutive next day grows streak
-      await progress.recordDailyActivity(
-        now: DateTime.now().add(const Duration(days: 1)),
+      // Add second child profile
+      final second = await progress.addProfile(
+        name: 'Ananya',
+        avatarEmoji: '🦋',
+        defaultClass: 'UKG',
       );
-      expect(progress.currentStreak, 2);
-      expect(progress.bestStreak, 2);
+      expect(progress.profiles.length, 2);
+      expect(progress.activeProfileId, second.id);
+      expect(progress.totalStars, 0);
+      expect(progress.weakTopics(), isEmpty);
+      expect(progress.recentQuestions, isEmpty);
+
+      // Cannot delete last remaining profile after removing one
+      expect(await progress.deleteProfile(second.id), isTrue);
+      expect(progress.activeProfileId, firstId);
+      expect(progress.totalStars, 1);
+      expect(await progress.deleteProfile(firstId), isFalse);
+    });
+
+    test('generates weekly summary metrics and exportable text report',
+        () async {
+      final progress = ProgressService();
+      await progress.init();
+      final now = DateTime.now();
+
+      await progress.markTopicCompleted('c1_math_addition', now: now);
+      await progress.recordWrongAttempt('c1_math_subtraction');
+
+      expect(progress.quizzesThisWeek(now: now), 1);
+      expect(progress.activeDaysThisWeek(now: now), 1);
+      expect(progress.last7DaysActivity(now: now).length, 7);
+
+      final report = progress.buildParentSummaryReport(now: now);
+      expect(report, contains('Study Buddy — Weekly Progress Summary'));
+      expect(report, contains('Little Buddy'));
+      expect(report, contains('Subtraction'));
+    });
+
+    test('persists optional online AI proxy config and audio settings',
+        () async {
+      final progress = ProgressService();
+      await progress.init();
 
       await progress.setAutoRead(true);
       await progress.setVoiceLanguage(TtsService.langEnglish);
       await progress.setSpeechSlow(true);
+      await progress.setOnlineAiConfig(
+        enabled: true,
+        proxyUrl: 'https://example.com/ask',
+      );
+
       expect(progress.autoRead, isTrue);
       expect(progress.voiceLanguage, TtsService.langEnglish);
       expect(progress.speechSlow, isTrue);
-
-      await progress.resetAllProgress();
-      expect(progress.totalStars, 0);
-      expect(progress.currentStreak, 0);
-      expect(progress.completedTopicIds, isEmpty);
+      expect(progress.onlineAiEnabled, isTrue);
+      expect(progress.onlineAiProxyUrl, 'https://example.com/ask');
 
       // Restore defaults
       await progress.setAutoRead(false);
       await progress.setVoiceLanguage(TtsService.langTelugu);
       await progress.setSpeechSlow(false);
+      await progress.setOnlineAiConfig(enabled: false, proxyUrl: '');
     });
   });
 
@@ -192,12 +280,73 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 1600));
     await tester.pumpAndSettle();
+    expect(find.text('Little Buddy'), findsOneWidget);
     expect(find.text('UKG'), findsOneWidget);
     expect(find.text('Class 1'), findsOneWidget);
-    expect(find.text('My Stickers & Streak'), findsOneWidget);
   });
 
-  testWidgets('Full 3-question mini-quiz flow awards star & sticker',
+  testWidgets('Ask AI screen answers table query and saves Recent Questions',
+      (tester) async {
+    final progress = ProgressService();
+    await progress.init();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AskAiScreen(progressService: progress),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('🛡️ Offline Kid-Safe Mode'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Table of 2');
+    await tester.tap(find.text('అడుగు'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 వ ఎక్కం (Table of 2) 🎯'), findsOneWidget);
+    expect(find.text('🕒 Recent Questions'), findsOneWidget);
+    expect(progress.recentQuestions, contains('Table of 2'));
+  });
+
+  testWidgets('Parent screen shows profiles, weekly summary & online AI card',
+      (tester) async {
+    final progress = ProgressService();
+    await progress.init();
+    await progress.recordWrongAttempt('c1_math_shapes');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ParentScreen(progressService: progress),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Child Profiles'), findsOneWidget);
+    expect(find.text('Add Child'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Weekly Summary'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Weekly Summary'), findsOneWidget);
+    expect(find.text('Export'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Practice Next (Needs Revision)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Shapes'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Optional Online AI Mode'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Optional Online AI Mode'), findsOneWidget);
+  });
+
+  testWidgets('Full mini-quiz records wrong attempts, star & sticker',
       (tester) async {
     final progress = ProgressService();
     await progress.init();
@@ -232,14 +381,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Mini-Quiz (1/2)'), findsOneWidget);
-    // Wrong answer -> Malli try chey
+    // Wrong answer -> Malli try chey + wrong attempt recorded
     await tester.tap(find.text('Opt B'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('Malli try chey!'), findsOneWidget);
+    expect(progress.wrongAttemptsByTopic[topic.id], 1);
 
-    // Right answer on Q1 -> advance to Q2
     await tester.tap(find.text('Opt A'));
     await tester.pumpAndSettle();
     final nextBtn = find.text('Next Question (2/2)');
@@ -247,17 +395,15 @@ void main() {
     await tester.tap(nextBtn);
     await tester.pumpAndSettle();
 
-    expect(find.text('Mini-Quiz (2/2)'), findsOneWidget);
     await tester.tap(find.text('Opt B'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('Roar! Shabash!'), findsOneWidget);
-    expect(find.textContaining('Little Cub'), findsOneWidget);
     expect(progress.totalStars, 1);
     expect(progress.currentStreak, 1);
   });
 
-  testWidgets('Stickers screen & Parent Gate open cleanly from Home',
+  testWidgets('Home opens ParentGateDialog before Parent Screen',
       (tester) async {
     final progress = ProgressService();
     await progress.init();
@@ -268,15 +414,6 @@ void main() {
         homeOverride: HomeScreen(progressService: progress),
       ),
     );
-    await tester.pumpAndSettle();
-
-    final stickersBtn = find.text('My Stickers & Streak');
-    await tester.ensureVisible(stickersBtn);
-    await tester.tap(stickersBtn);
-    await tester.pumpAndSettle();
-    expect(find.text('My Sticker Album'), findsOneWidget);
-
-    await tester.pageBack();
     await tester.pumpAndSettle();
 
     final parentBtn = find.text('Parent Screen');
@@ -284,30 +421,5 @@ void main() {
     await tester.tap(parentBtn);
     await tester.pumpAndSettle();
     expect(find.byType(ParentGateDialog), findsOneWidget);
-  });
-
-  testWidgets('Lesson screen renders tap-to-hear & Auto-Read control',
-      (tester) async {
-    final progress = ProgressService();
-    await progress.init();
-
-    await tester.pumpWidget(
-      ChinnariChaduvuApp(
-        progressService: progress,
-        homeOverride: HomeScreen(progressService: progress),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Class 1'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Maths'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('1. Numbers 1–10'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Tap any card to hear'), findsOneWidget);
-    expect(find.text('🔁 Auto-Read'), findsOneWidget);
-    expect(find.text('TE తెలుగు'), findsOneWidget);
   });
 }

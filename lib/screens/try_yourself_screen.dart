@@ -120,6 +120,7 @@ class _TryYourselfScreenState extends State<TryYourselfScreen>
     } else {
       _shakeController.forward(from: 0);
       SoundService.instance.playRetry();
+      await widget.progressService.recordWrongAttempt(_topic.id);
       await TtsService.instance.speak('మళ్ళీ ట్రై చెయ్! నువ్వు చేయగలవు!');
     }
   }
