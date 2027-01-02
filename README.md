@@ -17,21 +17,17 @@ Download the latest installable APK from the **[GitHub Releases](https://github.
 
 *Note: The Android `applicationId` remains `com.chinnarichaduvu.app` so updates install smoothly over earlier builds without losing saved stars, profiles, or streaks.*
 
-## What's New in v1.3.0
+## What's New in v1.4.0
 
-- **Smarter Offline Ask AI (`lib/services/ask_ai_service.dart`):**
-  - Multiplication **tables of 1–5** (`"Table of 2"`, `"3 ఎక్కం"`)
-  - Simple `+`, `−`, `×` arithmetic (`"3 x 4"`, `"2 + 3"`)
-  - **Before / After / Between** (`"after 12"`, `"before 7"`, `"between 5 and 7"`)
-  - **Bigger / Smaller / More / Less** comparisons (`"bigger 7 or 4"`)
-  - Letter-by-letter **Spelling Helper** (`"spell mango"`, `"spelling of lion"`) with 55+ UKG/Class 1 words in `lib/data/spelling_words.dart`
-  - **Recent Questions** history row persisted per child profile for one-tap replay
-- **Multi-Child Local Profiles (`lib/models/profile.dart`, `lib/widgets/profile_switcher_bar.dart`, `lib/widgets/parent_profiles_card.dart`):** Add 2+ sibling profiles on one family phone (separate stars, streaks, completed topics, weak topics, and history), with automatic seamless migration of earlier single-profile data
-- **Parent Weekly Summary & Export (`lib/widgets/weekly_summary_card.dart`):** Pure-Flutter 7-day learning bar chart, weekly quiz/active-day totals, **Practice Next (Weak Topics)** with direct lesson shortcut, and one-tap **Export** report to clipboard
-- **Optional Future Online AI Mode:** Offline kid-safe mode stays default; parents can optionally enable their own HTTPS proxy URL (no API keys stored inside the app) with automatic offline fallback
+- **Modern Learning Dashboard Redesign (`lib/theme/app_theme.dart`, `lib/screens/home_screen.dart`):**
+  - Fresh pastel learning palette (`mint`, `sky`, `lavender`, `peach`) with refined typography, borders, and Material 3 `NavigationBar` theme
+  - Personalized active-profile greeting with lion-cub mascot badge, `OVERALL` curriculum progress card, and streak indicator
+  - Illustrated **UKG** and **Class 1** cards, quick-action cards (**Ask your Study Buddy**, **My Stickers & Rewards**, **Parent Insights**), and bottom navigation (**Home**, **Learn**, **Rewards**, **Parents**)
+  - Small-screen (`360×640`) responsive overflow fixes in `HomeScreen` and `StickersScreen`
 
 ## Earlier Releases
 
+- **v1.3.0:** Smarter offline Ask AI (tables 1–5, `+`/`−`/`×`, before/after/between, bigger/smaller, spelling helper, recent history), multi-child local profiles with legacy migration, weekly summary bar chart & clipboard export, weak topics (*Practice Next*), and optional parent-locked HTTPS AI proxy mode
 - **v1.2.0:** Rebrand to **Study Buddy** (*"Learn with fun"*), two cute lion cubs mascot & theme, 42 curriculum topics, 3-question randomized mini-quizzes, daily streak & collectible sticker album, Auto-Read & read-along highlighting
 - **v1.1.0:** Custom app icon & splash screen, tap-to-hear visual cards, TE/EN & Slow/Normal voice controls, offline WAV chimes, shake & flying-star animations, Parent Gate, bundled Noto Sans Telugu fonts
 - **v1.0.0:** Initial MVP launch across UKG & Class 1 CBSE
