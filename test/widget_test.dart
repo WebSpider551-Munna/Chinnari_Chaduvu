@@ -5,6 +5,7 @@ import 'package:chinnari_chaduvu/main.dart';
 import 'package:chinnari_chaduvu/models/topic.dart';
 import 'package:chinnari_chaduvu/screens/ask_ai_screen.dart';
 import 'package:chinnari_chaduvu/screens/home_screen.dart';
+import 'package:chinnari_chaduvu/screens/lesson_screen.dart';
 import 'package:chinnari_chaduvu/screens/parent_screen.dart';
 import 'package:chinnari_chaduvu/screens/subjects_screen.dart';
 import 'package:chinnari_chaduvu/screens/try_yourself_screen.dart';
@@ -531,5 +532,58 @@ void main() {
     await tester.tap(find.text('Maths'));
     await tester.pumpAndSettle();
     expect(find.text('🔢 Maths'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Illustrated LessonScreen renders cleanly on 360x640 and updates easel',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final progress = ProgressService();
+    await progress.init();
+    final mathTopics =
+        topicsFor(classLevel: ClassLevels.class1, subject: 'Maths');
+
+    await tester.pumpWidget(
+      ChinnariChaduvuApp(
+        progressService: progress,
+        homeOverride: LessonScreen(
+          progressService: progress,
+          topics: mathTopics,
+          initialIndex: 0,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('STUDY\nBUDDY'), findsOneWidget);
+    expect(find.text('Maths'), findsOneWidget);
+    expect(find.text('Numbers 1–10'), findsOneWidget);
+    expect(find.text('1 / ${mathTopics.length}'), findsOneWidget);
+    expect(find.text('Listen and Learn'), findsOneWidget);
+    expect(find.text('విని మరియు నేర్చుకోండి'), findsOneWidget);
+    expect(find.text('One'), findsOneWidget);
+    expect(find.text("Let's Learn More!"), findsOneWidget);
+    expect(find.text('Previous'), findsOneWidget);
+    expect(find.text('Quiz Time'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+
+    // Tapping mini card "2" updates the wooden easel to "Two"
+    await tester.tap(find.text('2'));
+    await tester.pump();
+    expect(find.text('Two'), findsOneWidget);
+
+    // Tapping Next advances to lesson 2
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / ${mathTopics.length}'), findsOneWidget);
+
+    // Tapping Quiz Time opens TryYourselfScreen
+    await tester.tap(find.text('Quiz Time'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TryYourselfScreen), findsOneWidget);
   });
 }

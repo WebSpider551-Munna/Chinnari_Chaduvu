@@ -17,15 +17,18 @@ Download the latest installable APK from the **[GitHub Releases](https://github.
 
 *Note: The Android `applicationId` remains `com.chinnarichaduvu.app` so updates install smoothly over earlier builds without losing saved stars, profiles, or streaks.*
 
-## What's New in v1.4.2
+## What's New in v1.4.3
 
-- **Illustrated Storybook Subjects Screen Redesign (`lib/screens/subjects_screen.dart`):**
-  - Exact visual language matching the Study Buddy homepage and approved mockup: pastel sky & meadow hero with back button, **STUDY BUDDY** header, **profile switcher pill**, wooden **"Choose a Subject"** signboard with green leaves (tap to switch **UKG / Class 1**), and pointing 3D lion cub mascot
-  - Five pastel illustrated subject cards (**Maths**, **English**, **Telugu** with proper `అక్షరాలు మరియు పదాలు`, **Hindi** with `अक्षर और शब्द`, and full-width **EVS**) with custom 3D illustrations, live completion progress bars, and tactile **Continue →** pill buttons
-  - Lavender **"You are doing great!"** motivational rewards banner with 3D trophy & golden shooting stars opening the Sticker Album
+- **Illustrated Storybook Lesson Screen Redesign (`lib/screens/lesson_screen.dart`):**
+  - Warm cream backdrop with soft sky-blue/leaf top wash and flowering bottom meadow (`lesson_bottom_grass.png`) matching the Study Buddy Home & Subjects screens
+  - **Lesson Info Banner** tinted by each subject's Phase 2 palette with 3D subject icon (`subject_maths_icon.png`, `subject_english_icon.png`, `subject_telugu_icon.png`, `subject_hindi_icon.png`, `subject_evs_icon.png`), subject badge, English/Telugu titles, and `1 / N` mini progress bar
+  - **Large Illustrated Teaching Card** featuring the sitting pointing lion cub mascot (`lesson_stage_bg.jpg`), dynamic wooden easel that updates live as kids tap any item, **`Listen and Learn`** speaker button, and prominent **Play / Pause / Replay** audio bar with progress slider, timer, and mute toggle
+  - **5 Pastel "Let's Learn More!" Infographic Cards** (`1–5` counting emoji clusters + horizontal scroll for larger lessons) and tactile **Previous / Quiz Time / Next** pill buttons
+  - Tap the Lesson Info banner or `TE`/`EN` tune chip to open full Telugu/English read-along explanation & voice speed controls
 
 ## Earlier Releases
 
+- **v1.4.2:** Illustrated Storybook Subjects Screen redesign with custom 3D illustrations, wooden **"Choose a Subject"** signboard, 5 pastel subject cards with real completion bars, and lavender trophy rewards banner
 - **v1.4.1:** Illustrated Storybook Home Screen redesign with custom 3D lion-cub artwork, bundled **Fredoka** + **Nunito** fonts, **Your Learning Journey** circular progress ring, UKG/Class 1 cards, 3-column Explore More cards, and rounded bottom dock
 - **v1.4.0:** Modern Learning Dashboard palette (`mint`, `sky`, `lavender`, `peach`) and small-screen (`360×640`) responsive overflow fixes
 
