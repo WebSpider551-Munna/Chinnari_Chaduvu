@@ -6,6 +6,7 @@ import 'package:chinnari_chaduvu/models/topic.dart';
 import 'package:chinnari_chaduvu/screens/ask_ai_screen.dart';
 import 'package:chinnari_chaduvu/screens/home_screen.dart';
 import 'package:chinnari_chaduvu/screens/parent_screen.dart';
+import 'package:chinnari_chaduvu/screens/subjects_screen.dart';
 import 'package:chinnari_chaduvu/screens/try_yourself_screen.dart';
 import 'package:chinnari_chaduvu/services/ask_ai_service.dart';
 import 'package:chinnari_chaduvu/services/progress_service.dart';
@@ -464,7 +465,7 @@ void main() {
     // Bottom navigation: Learn opens Subjects
     await tester.tap(find.text('Learn'));
     await tester.pumpAndSettle();
-    expect(find.text('Class 1 Subjects'), findsOneWidget);
+    expect(find.text('Choose a Subject'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -479,5 +480,56 @@ void main() {
     await tester.tap(find.text('Parents'));
     await tester.pumpAndSettle();
     expect(find.byType(ParentGateDialog), findsOneWidget);
+  });
+
+  testWidgets(
+      'Illustrated SubjectsScreen renders cleanly on 360x640 and navigates',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final progress = ProgressService();
+    await progress.init();
+    await progress.markTopicCompleted('evs_fruits');
+
+    await tester.pumpWidget(
+      ChinnariChaduvuApp(
+        progressService: progress,
+        homeOverride: SubjectsScreen(
+          progressService: progress,
+          classLevel: ClassLevels.class1,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('STUDY\nBUDDY'), findsOneWidget);
+    expect(find.text('Learn with fun!'), findsOneWidget);
+    expect(find.text('Little Buddy'), findsOneWidget);
+    expect(find.text('Choose a Subject'), findsOneWidget);
+    expect(find.text('Explore, Learn and Grow!'), findsOneWidget);
+    expect(find.text('Maths'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('Telugu'), findsOneWidget);
+    expect(find.text('అక్షరాలు మరియు\nపదాలు'), findsOneWidget);
+    expect(find.text('Hindi'), findsOneWidget);
+    expect(find.text('अक्षर और\nशब्द'), findsOneWidget);
+    expect(find.text('EVS'), findsOneWidget);
+    expect(find.text('You are doing great!'), findsOneWidget);
+    expect(find.text('Keep learning, Little Buddy!'), findsOneWidget);
+
+    // Tapping wooden signboard opens class picker and switches to UKG
+    await tester.tap(find.text('Choose a Subject'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('🧸 UKG'));
+    await tester.pumpAndSettle();
+    expect(progress.selectedClass, ClassLevels.ukg);
+
+    // Tapping Maths opens TopicListScreen
+    await tester.tap(find.text('Maths'));
+    await tester.pumpAndSettle();
+    expect(find.text('🔢 Maths'), findsOneWidget);
   });
 }

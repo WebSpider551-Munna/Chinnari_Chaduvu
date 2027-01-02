@@ -17,16 +17,16 @@ Download the latest installable APK from the **[GitHub Releases](https://github.
 
 *Note: The Android `applicationId` remains `com.chinnarichaduvu.app` so updates install smoothly over earlier builds without losing saved stars, profiles, or streaks.*
 
-## What's New in v1.4.1
+## What's New in v1.4.2
 
-- **Illustrated Storybook Home Screen Redesign (`lib/screens/home_screen.dart`):**
-  - Exact visual layout matching the approved Study Buddy mockup with custom 3D lion-cub artwork (`home_hero_banner.jpg`, `class_ukg_bg.jpg`, `class_1_bg.jpg`, `discover_banner.jpg`, `header_cub_icon.png`, and seamless cutout spot icons `explore_wand.png`, `explore_trophy.png`, `explore_parent.png`)
-  - Bundled **Fredoka** + **Nunito** rounded fonts paired with **Noto Sans Telugu** fallback
-  - Floating **Your Learning Journey** card with gradient circular progress ring, interactive **Overall / UKG / Class 1** scope toggle, streak/completed stats, and chunky 3D **Continue Learning →** button
-  - Illustrated **UKG** & **Class 1** cards, 3-column **Explore More** cards, **Little steps, big discoveries!** banner, and custom rounded bottom dock with orange active underline
+- **Illustrated Storybook Subjects Screen Redesign (`lib/screens/subjects_screen.dart`):**
+  - Exact visual language matching the Study Buddy homepage and approved mockup: pastel sky & meadow hero with back button, **STUDY BUDDY** header, **profile switcher pill**, wooden **"Choose a Subject"** signboard with green leaves (tap to switch **UKG / Class 1**), and pointing 3D lion cub mascot
+  - Five pastel illustrated subject cards (**Maths**, **English**, **Telugu** with proper `అక్షరాలు మరియు పదాలు`, **Hindi** with `अक्षर और शब्द`, and full-width **EVS**) with custom 3D illustrations, live completion progress bars, and tactile **Continue →** pill buttons
+  - Lavender **"You are doing great!"** motivational rewards banner with 3D trophy & golden shooting stars opening the Sticker Album
 
 ## Earlier Releases
 
+- **v1.4.1:** Illustrated Storybook Home Screen redesign with custom 3D lion-cub artwork, bundled **Fredoka** + **Nunito** fonts, **Your Learning Journey** circular progress ring, UKG/Class 1 cards, 3-column Explore More cards, and rounded bottom dock
 - **v1.4.0:** Modern Learning Dashboard palette (`mint`, `sky`, `lavender`, `peach`) and small-screen (`360×640`) responsive overflow fixes
 
 - **v1.3.0:** Smarter offline Ask AI (tables 1–5, `+`/`−`/`×`, before/after/between, bigger/smaller, spelling helper, recent history), multi-child local profiles with legacy migration, weekly summary bar chart & clipboard export, weak topics (*Practice Next*), and optional parent-locked HTTPS AI proxy mode
