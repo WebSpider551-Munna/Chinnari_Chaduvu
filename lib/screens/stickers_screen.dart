@@ -133,14 +133,19 @@ class StickersScreen extends StatelessWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'Next Sticker: ${next.emoji} ${next.title}',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textDark,
+                                Expanded(
+                                  child: Text(
+                                    'Next Sticker: ${next.emoji} ${next.title}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textDark,
+                                    ),
                                   ),
                                 ),
+                                const SizedBox(width: 8),
                                 Text(
                                   '$stars / ${next.requiredStars} ⭐',
                                   style: TextStyle(
@@ -169,14 +174,19 @@ class StickersScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'My Sticker Album',
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.textDark,
+                    const Expanded(
+                      child: Text(
+                        'My Sticker Album',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.textDark,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       '$unlockedCount/${allStickers.length} unlocked',
                       style: const TextStyle(

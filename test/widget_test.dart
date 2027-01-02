@@ -416,9 +416,58 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final parentBtn = find.text('Parent Screen');
+    final parentBtn = find.text('Parent Insights');
     await tester.ensureVisible(parentBtn);
     await tester.tap(parentBtn);
+    await tester.pumpAndSettle();
+    expect(find.byType(ParentGateDialog), findsOneWidget);
+  });
+
+  testWidgets(
+      'Modern dashboard renders cleanly on small phone and bottom nav works',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final progress = ProgressService();
+    await progress.init();
+    await progress.markTopicCompleted('evs_fruits');
+
+    await tester.pumpWidget(
+      ChinnariChaduvuApp(
+        progressService: progress,
+        homeOverride: HomeScreen(progressService: progress),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Header, Telugu greeting, OVERALL progress card, stars & streak
+    expect(find.text('STUDY BUDDY'), findsOneWidget);
+    expect(find.text('Learn with fun!'), findsOneWidget);
+    expect(find.text('HELLO, LITTLE BUDDY!'), findsOneWidget);
+    expect(find.text('కొత్త విషయాలు నేర్చుకుందామా?'), findsOneWidget);
+    expect(find.text('OVERALL'), findsOneWidget);
+    expect(find.text('1 of 42 topics completed'), findsOneWidget);
+    expect(find.textContaining('1 day streak'), findsOneWidget);
+
+    // Bottom navigation: Learn opens Subjects
+    await tester.tap(find.text('Learn'));
+    await tester.pumpAndSettle();
+    expect(find.text('Class 1 Subjects'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Bottom navigation: Rewards opens Stickers
+    await tester.tap(find.text('Rewards'));
+    await tester.pumpAndSettle();
+    expect(find.text('My Sticker Album'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Bottom navigation: Parents triggers Parent Gate
+    await tester.tap(find.text('Parents'));
     await tester.pumpAndSettle();
     expect(find.byType(ParentGateDialog), findsOneWidget);
   });
