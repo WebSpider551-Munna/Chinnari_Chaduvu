@@ -280,7 +280,7 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 1600));
     await tester.pumpAndSettle();
-    expect(find.text('Little Buddy'), findsOneWidget);
+    expect(find.text('Little Buddy!'), findsOneWidget);
     expect(find.text('UKG'), findsOneWidget);
     expect(find.text('Class 1'), findsOneWidget);
   });
@@ -443,14 +443,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Header, Telugu greeting, OVERALL progress card, stars & streak
-    expect(find.text('STUDY BUDDY'), findsOneWidget);
+    // Header, greeting, Learning Journey card, Overall pill, stars & streak
+    expect(find.text('STUDY\nBUDDY'), findsOneWidget);
     expect(find.text('Learn with fun!'), findsOneWidget);
-    expect(find.text('HELLO, LITTLE BUDDY!'), findsOneWidget);
-    expect(find.text('కొత్త విషయాలు నేర్చుకుందామా?'), findsOneWidget);
-    expect(find.text('OVERALL'), findsOneWidget);
-    expect(find.text('1 of 42 topics completed'), findsOneWidget);
-    expect(find.textContaining('1 day streak'), findsOneWidget);
+    expect(find.text('Hello,'), findsOneWidget);
+    expect(find.text('Little Buddy!'), findsOneWidget);
+    expect(find.text('Your Learning Journey'), findsOneWidget);
+    expect(find.text('Overall'), findsOneWidget);
+    expect(find.text('1 Day Streak'), findsOneWidget);
+    expect(find.text('1 Topics Completed\nof 42'), findsOneWidget);
+    expect(find.text('Choose Your Class'), findsOneWidget);
+    expect(find.text('Explore More'), findsOneWidget);
+    expect(find.text('Little steps,\nbig discoveries!'), findsOneWidget);
+
+    // Overall dropdown cycles to UKG -> Class 1 -> Overall
+    await tester.tap(find.text('Overall'));
+    await tester.pumpAndSettle();
+    expect(find.text('UKG'), findsWidgets);
 
     // Bottom navigation: Learn opens Subjects
     await tester.tap(find.text('Learn'));

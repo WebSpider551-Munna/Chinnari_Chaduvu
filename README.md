@@ -17,15 +17,17 @@ Download the latest installable APK from the **[GitHub Releases](https://github.
 
 *Note: The Android `applicationId` remains `com.chinnarichaduvu.app` so updates install smoothly over earlier builds without losing saved stars, profiles, or streaks.*
 
-## What's New in v1.4.0
+## What's New in v1.4.1
 
-- **Modern Learning Dashboard Redesign (`lib/theme/app_theme.dart`, `lib/screens/home_screen.dart`):**
-  - Fresh pastel learning palette (`mint`, `sky`, `lavender`, `peach`) with refined typography, borders, and Material 3 `NavigationBar` theme
-  - Personalized active-profile greeting with lion-cub mascot badge, `OVERALL` curriculum progress card, and streak indicator
-  - Illustrated **UKG** and **Class 1** cards, quick-action cards (**Ask your Study Buddy**, **My Stickers & Rewards**, **Parent Insights**), and bottom navigation (**Home**, **Learn**, **Rewards**, **Parents**)
-  - Small-screen (`360×640`) responsive overflow fixes in `HomeScreen` and `StickersScreen`
+- **Illustrated Storybook Home Screen Redesign (`lib/screens/home_screen.dart`):**
+  - Exact visual layout matching the approved Study Buddy mockup with custom 3D lion-cub artwork (`home_hero_banner.jpg`, `class_ukg_bg.jpg`, `class_1_bg.jpg`, `discover_banner.jpg`, `header_cub_icon.png`, and seamless cutout spot icons `explore_wand.png`, `explore_trophy.png`, `explore_parent.png`)
+  - Bundled **Fredoka** + **Nunito** rounded fonts paired with **Noto Sans Telugu** fallback
+  - Floating **Your Learning Journey** card with gradient circular progress ring, interactive **Overall / UKG / Class 1** scope toggle, streak/completed stats, and chunky 3D **Continue Learning →** button
+  - Illustrated **UKG** & **Class 1** cards, 3-column **Explore More** cards, **Little steps, big discoveries!** banner, and custom rounded bottom dock with orange active underline
 
 ## Earlier Releases
+
+- **v1.4.0:** Modern Learning Dashboard palette (`mint`, `sky`, `lavender`, `peach`) and small-screen (`360×640`) responsive overflow fixes
 
 - **v1.3.0:** Smarter offline Ask AI (tables 1–5, `+`/`−`/`×`, before/after/between, bigger/smaller, spelling helper, recent history), multi-child local profiles with legacy migration, weekly summary bar chart & clipboard export, weak topics (*Practice Next*), and optional parent-locked HTTPS AI proxy mode
 - **v1.2.0:** Rebrand to **Study Buddy** (*"Learn with fun"*), two cute lion cubs mascot & theme, 42 curriculum topics, 3-question randomized mini-quizzes, daily streak & collectible sticker album, Auto-Read & read-along highlighting
